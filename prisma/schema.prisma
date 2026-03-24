@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+
+// === UNIDADES ===
+model Unit {
+  id          String      @id @default(uuid())
+  name        String      // Ex: Escritório A, Escritório B, Pessoal do Sócio
+  type        String      // PJ, PF
+  liabilities Liability[]
+  budgets     Budget[]
+  employees   Employee[]
+}
+
+// === CATEGORIA DE CUSTO (com Subcategoria) ===
+model Category {
+  id            String      @id @default(uuid())
+  name          String
+  group         String      // PESSOAL | ESCRITORIO | COMPARTILHADO
+  type          String      // Fixa | Variavel_Fixa | Variavel_Risco | Operacional
+  subcategory   String      // Ex: Lazer, Moradia, Aluguel, Protestos, Automóveis, Fazendas
+  liabilities   Liability[]
+  budgets       Budget[]
+  suppliers     Supplier[]
+}
+
+// === FORNECEDORES RECORRENTES ===
+model Supplier {
+  id          String   @id @default(uuid())
+  name        String
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+// === PASSIVOS / DESPESAS (Principal) ===
+model Liability {
+  id              String    @id @default(uuid())
+  description     String
+  originalValue   Float
+  updatedValue    Float
+  dueDate         DateTime
+  status          String    @default("Aberto")   // Aberto | Vencido | Negociado | Pago
+  payerUnit       String                          // Escritorio_A | Escritorio_B | Pessoal_Socio
+  fundSource      String?                         // Conta PJ | Cartão Pessoal | Dinheiro
+  legalType       String?                         // Custas_Processuais | OAB | Assinaturas | Multas | Protestos | Operacional
+  impactRisk      Int       @default(1)           // 1 a 5 (5 = bloqueio judicial iminente)
+  contactHistory  String?                         // Histórico de negociação
+  // Rateio
+  isShared        Boolean   @default(false)
+  sharePercent    Float?                           // Percentual para a unidade A (ex: 0.5 = 50%)
+  // Vínculos
+  unitId          String
+  unit            Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  categoryId      String
+  category        Category  @relation(fields: [categoryId], references: [id])
+  trafficTicket   TrafficTicket?
+  protest         Protest?
+  createdAt       DateTime  @default(now())
+}
+
+// === VEÍCULOS (FROTA) ===
+model Vehicle {
+  id          String         @id @default(uuid())
+  plate       String         @unique
+  brandModel  String
+  year        String?
+  ownerUnit   String         // Escritorio_A | Escritorio_B | Pessoal_Socio
+  renavam     String?
+  tickets     TrafficTicket[]
+  createdAt   DateTime       @default(now())
+}
+
+// === MULTAS (NOVO FORMATO) ===
+model TrafficTicket {
+  id              String    @id @default(uuid())
+  infractionCode  String    // Auto de Infração
+  infractionDate  DateTime
+  amount          Float
+  points          Int?
+  status          String    @default("Aberta")   // Recurso | Aberta | Paga
+  
+  vehicleId       String
+  vehicle         Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  
+  liabilityId     String?   @unique
+  liability       Liability? @relation(fields: [liabilityId], references: [id], onDelete: SetNull)
+  
+  createdAt       DateTime  @default(now())
+}
+
+// === PROTESTOS EM CARTÓRIO ===
+model Protest {
+  id              String    @id @default(uuid())
+  registry        String                          // Cartório / Ofício
+  titleNumber     String                          // Nº do título
+  cnpjCredor      String?                         // CNPJ do credor para consulta CENPROT
+  nomeCredor      String?                         // Nome do credor
+  // Negociação Financeira
+  valorPago       Float?                          // Valor pago ao credor
+  valorTaxasCartorio Float?                       // Taxas de cartório
+  // Checklist de Baixa
+  statusBaixa     String    @default("Aberto")    // Aberto | Negociado | Anuencia | CustasPagas | Baixado
+  dataNegociacao  DateTime?
+  dataAnuencia    DateTime?
+  dataCustasPagas DateTime?
+  dataBaixado     DateTime?
+  observacoes     String?                         // Notas de negociação
+  // Relacionamentos
+  liabilityId     String    @unique
+  liability       Liability @relation(fields: [liabilityId], references: [id], onDelete: Cascade)
+  attachments     ProtestAttachment[]
+}
+
+// === ANEXOS DE PROTESTO ===
+model ProtestAttachment {
+  id          String    @id @default(uuid())
+  filename    String
+  filepath    String    // Path relativo em /public/uploads/
+  label       String    // "Comprovante de Pagamento" | "Carta de Anuência" | "Outro"
+  uploadedAt  DateTime  @default(now())
+  protestId   String
+  protest     Protest   @relation(fields: [protestId], references: [id], onDelete: Cascade)
+}
+
+// === ORÇAMENTO PLANEJADO (para comparação com Real) ===
+model Budget {
+  id          String    @id @default(uuid())
+  unitId      String
+  categoryId  String
+  month       Int       // 1-12
+  year        Int
+  planned     Float
+  unit        Unit      @relation(fields: [unitId], references: [id])
+  category    Category  @relation(fields: [categoryId], references: [id])
+}
+
+// === FOLHA DE PAGAMENTO (módulo exclusivo Unidade A) ===
+model Employee {
+  id          String    @id @default(uuid())
+  name        String
+  role        String
+  baseSalary  Float
+  benefits    Float     @default(0)
+  bonus       Float     @default(0)
+  charges     Float     @default(0)   // FGTS, INSS patronal, etc
+  active      Boolean   @default(true)
+  unitId      String
+  unit        Unit      @relation(fields: [unitId], references: [id])
+  createdAt   DateTime  @default(now())
+}
+
+// === CENTRAL DE COMPRAS ===
+model PurchaseItem {
+  id        String          @id @default(uuid())
+  name      String
+  quantity  Int             @default(1)
+  urgency   String          @default("Media")   // Baixa | Media | Alta
+  destUnit  String                              // Escritorio_A | Escritorio_B | Fazenda | Pessoal
+  notes     String?
+  status    String          @default("Pendente") // Pendente | Comprado | Cancelado
+  quotes    PurchaseQuote[]
+  createdAt DateTime        @default(now())
+}
+
+model PurchaseQuote {
+  id          String       @id @default(uuid())
+  supplier    String
+  unitPrice   Float
+  shipping    Float        @default(0)
+  url         String?
+  status      String       @default("EmPesquisa") // EmPesquisa | MelhorOpcao | Comprado
+  itemId      String
+  item        PurchaseItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+}
+
