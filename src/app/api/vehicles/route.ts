@@ -8,9 +8,11 @@ export async function GET() {
     const vehicles = await prisma.vehicle.findMany({
       include: {
         tickets: {
+          where: { deletedAt: null },
           orderBy: { infractionDate: 'desc' }
         }
       },
+      where: { deletedAt: null },
       orderBy: { plate: 'asc' }
     });
     return NextResponse.json(vehicles);

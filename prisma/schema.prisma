@@ -3,9 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider  = "sqlite"
   url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
 }
 
 
@@ -64,6 +63,7 @@ model Liability {
   trafficTicket   TrafficTicket?
   protest         Protest?
   createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
 }
 
 // === VEÍCULOS (FROTA) ===
@@ -76,6 +76,7 @@ model Vehicle {
   renavam     String?
   tickets     TrafficTicket[]
   createdAt   DateTime       @default(now())
+  deletedAt   DateTime?
 }
 
 // === MULTAS (NOVO FORMATO) ===
@@ -94,6 +95,7 @@ model TrafficTicket {
   liability       Liability? @relation(fields: [liabilityId], references: [id], onDelete: SetNull)
   
   createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
 }
 
 // === PROTESTOS EM CARTÓRIO ===
@@ -113,6 +115,7 @@ model Protest {
   dataCustasPagas DateTime?
   dataBaixado     DateTime?
   observacoes     String?                         // Notas de negociação
+  deletedAt       DateTime?
   // Relacionamentos
   liabilityId     String    @unique
   liability       Liability @relation(fields: [liabilityId], references: [id], onDelete: Cascade)
@@ -166,8 +169,13 @@ model PurchaseItem {
   destUnit  String                              // Escritorio_A | Escritorio_B | Fazenda | Pessoal
   notes     String?
   status    String          @default("Pendente") // Pendente | Comprado | Cancelado
+  type      String          @default("TECNICA") // TECNICA | ROTINA
+  unit      String          @default("un")
+  groupId   String?
+  groupName String?
   quotes    PurchaseQuote[]
   createdAt DateTime        @default(now())
+  deletedAt DateTime?
 }
 
 model PurchaseQuote {
@@ -180,5 +188,6 @@ model PurchaseQuote {
   itemId      String
   item        PurchaseItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   createdAt   DateTime     @default(now())
+  deletedAt   DateTime?
 }
 

@@ -59,6 +59,7 @@ export async function GET(request: Request) {
       if (subcategory) (where.category as Record<string, string>).subcategory = subcategory;
       if (group) (where.category as Record<string, string>).group = group;
     }
+    where.deletedAt = null;
 
     const liabilities = await prisma.liability.findMany({
       where,

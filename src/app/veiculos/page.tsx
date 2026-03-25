@@ -1,17 +1,38 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import { cn } from '@/lib/utils';
+import ConfirmationModal from '@/components/ConfirmationModal';
+import { 
+  Car, 
+  Building2, 
+  User as UserIcon, 
+  ShieldCheck, 
+  Scale, 
+  Edit3, 
+  Trash2, 
+  Search, 
+  AlertTriangle, 
+  Plus, 
+  FileText, 
+  Calendar, 
+  Hash, 
+  Zap, 
+  X,
+  ChevronRight,
+  ShieldAlert
+} from 'lucide-react';
 
 const fmt = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, [string, string]> = {
-    Aberta: ['#ef4444', '⚠ Aberto'],
-    Recurso: ['#f97316', '⚖ Em Recurso'],
-    Paga: ['#10b981', '✅ Paga'],
+    Aberta: ['badge-danger', 'Aberto'],
+    Recurso: ['badge-warning', 'Em Recurso'],
+    Paga: ['badge-success', 'Paga'],
   };
-  const [color, label] = map[status] || ['#6b7280', status];
+  const [cls, label] = map[status] || ['badge-info', status];
   return (
-    <span style={{ fontSize: 11, padding: '4px 10px', borderRadius: 20, background: `${color}20`, color, fontWeight: 700, border: `1px solid ${color}40` }}>
+    <span className={cn("badge-hc", cls)}>
       {label}
     </span>
   );
@@ -35,6 +56,7 @@ export default function VeiculosPage() {
   const [ocrLoading, setOcrLoading] = useState(false);
   const [msg, setMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [modal, setModal] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void; isDanger?: boolean }>({ open: false, title: '', message: '', onConfirm: () => {} });
 
   const load = () => {
     fetch('/api/vehicles').then(r => r.json()).then(d => {
@@ -58,10 +80,20 @@ export default function VeiculosPage() {
     else { const e = await res.json(); alert(e.error); }
   };
 
-  const deleteVehicle = async (id: string) => {
-    if (!confirm('Deseja realmente excluir este veículo e TODAS as suas multas? Esta ação é irreversível.')) return;
+  const deleteVehicle = (id: string) => {
+    setModal({
+      open: true,
+      isDanger: true,
+      title: 'Excluir Veículo?',
+      message: 'Deseja realmente excluir este veículo e TODAS as suas multas? Esta ação poderá ser revertida via banco (Soft-Delete).',
+      onConfirm: () => performDeleteVehicle(id),
+    });
+  };
+
+  const performDeleteVehicle = async (id: string) => {
     await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
     if (selected?.id === id) setSelected(null);
+    setModal({ ...modal, open: false });
     load();
   };
 
@@ -112,9 +144,9 @@ export default function VeiculosPage() {
   };
 
   const getOwnerLabel = (owner: string) => {
-    if (owner === 'Escritorio_A') return '🏛 Escritório A';
-    if (owner === 'Escritorio_B') return '🏢 Escritório B';
-    return '👤 Pessoal Sócio';
+    if (owner === 'Escritorio_A') return { label: 'Escritório A', icon: Building2 };
+    if (owner === 'Escritorio_B') return { label: 'Escritório B', icon: Building2 };
+    return { label: 'Pessoal Sócio', icon: UserIcon };
   };
 
   const totalEmAberto = vehicles.reduce((sum, v) => 
@@ -131,163 +163,294 @@ export default function VeiculosPage() {
   });
 
   return (
-    <div className="fade-in" style={{ maxWidth: 1300, margin: '0 auto' }}>
+    <div className="fade-in max-w-[1400px] mx-auto pb-12 text-white">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+      <div className="flex justify-between items-end mb-12">
         <div>
-          <h2 style={{ fontSize: 26, fontWeight: 700 }}>🚗 Central de Veículos & Frota</h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>Gerencie automóveis, IPVA e lance multas com extração OCR</p>
+          <h2 className="title-hc flex items-center gap-3 text-blue-400 text-3xl font-black tracking-tight"><Car size={32} /> Central de Veículos</h2>
+          <p className="data-hc mt-2 lowercase text-slate-500 font-medium">Gestão de frota operacional · Monitoramento de infrações · Lançamentos</p>
         </div>
-        <button onClick={() => setShowVehicleModal(true)} className="btn-primary" style={{ padding: '10px 16px', background: 'var(--accent-color)' }}>
-          ➕ Novo Veículo
+        <button onClick={() => setShowVehicleModal(true)} className="btn-hc-md bg-blue-600 hover:bg-blue-500 text-white shadow-2xl shadow-blue-600/30 px-8">
+          <Plus size={18} /> Novo Veículo
         </button>
       </div>
 
       {/* Cards de Resumo */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
-        <div className="glass-panel" style={{ borderTop: '3px solid #3b82f6' }}>
-          <p style={{ fontSize: 11, color: 'var(--accent-color)', fontWeight: 700, letterSpacing: 1 }}>FROTA ATIVA</p>
-          <p style={{ fontSize: 28, fontWeight: 800, margin: '8px 0' }}>{vehicles.length}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>veículo(s) cadastrado(s)</p>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-16">
+        <div className="card-hc p-8 border-blue-500/10 glow-info transition-all hover:translate-y-[-4px]">
+          <p className="data-hc mb-3 text-blue-400 font-black tracking-widest uppercase text-[10px]">Frota Ativa</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-4xl font-black text-white tracking-tighter">{vehicles.length}</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">veículos</p>
+          </div>
         </div>
-        <div className="glass-panel" style={{ borderTop: '3px solid #ef4444' }}>
-          <p style={{ fontSize: 11, color: '#ef4444', fontWeight: 700, letterSpacing: 1 }}>DEVEDORES (COM MULTA)</p>
-          <p style={{ fontSize: 28, fontWeight: 800, margin: '8px 0', color: '#ef4444' }}>{veiculosComMulta}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>veículo(s) pendente(s)</p>
+        <div className="card-hc p-8 border-red-500/10 glow-danger transition-all hover:translate-y-[-4px]">
+          <p className="data-hc mb-3 text-red-400 font-black tracking-widest uppercase text-[10px]">Devedores (Aberto)</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-4xl font-black text-white tracking-tighter">{veiculosComMulta}</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">veículos</p>
+          </div>
         </div>
-        <div className="glass-panel" style={{ borderTop: '3px solid #f97316' }}>
-          <p style={{ fontSize: 11, color: '#f97316', fontWeight: 700, letterSpacing: 1 }}>MONITÓRIA DE PONTOS</p>
-          <p style={{ fontSize: 28, fontWeight: 800, margin: '8px 0' }}>
-            {vehicles.reduce((acc, v) => acc + v.tickets.reduce((pts: number, t: any) => pts + (t.points || 0), 0), 0)}
-          </p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>pontos aplicados</p>
+        <div className="card-hc p-8 border-amber-500/10 glow-warning transition-all hover:translate-y-[-4px]">
+          <p className="data-hc mb-3 text-amber-400 font-black tracking-widest uppercase text-[10px]">Monitória de Pontos</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-4xl font-black text-white tracking-tighter">
+              {vehicles.reduce((acc, v) => acc + v.tickets.reduce((pts: number, t: any) => pts + (t.points || 0), 0), 0)}
+            </p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">pontos</p>
+          </div>
         </div>
-        <div className="glass-panel" style={{ borderTop: '3px solid #ef4444' }}>
-          <p style={{ fontSize: 11, color: '#ef4444', fontWeight: 700, letterSpacing: 1 }}>TOTAL EM INFRAÇÕES ABERTO</p>
-          <p style={{ fontSize: 22, fontWeight: 800, margin: '8px 0', color: '#ef4444' }}>{fmt(totalEmAberto)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>dívida ativa detran</p>
+        <div className="card-hc p-8 border-red-500/20 bg-red-950/20 glow-danger transition-all hover:translate-y-[-4px]">
+          <p className="data-hc mb-3 text-red-400 font-black tracking-widest uppercase text-[10px]">Total em Infrações</p>
+          <p className="text-3xl font-black text-red-500 tracking-tighter">{fmt(totalEmAberto)}</p>
         </div>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <input className="input-base" placeholder="🔍 Pesquisar por placa, marca ou modelo..." value={search} onChange={e => setSearch(e.target.value)} style={{ width: '100%', maxWidth: 400 }} />
-      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Lista de Veículos */}
+        <div className="lg:col-span-1 space-y-4">
+          <div className="relative mb-6">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><Search size={14} /></span>
+            <input
+              className="input-hc pl-10 h-10 text-xs font-bold uppercase tracking-widest placeholder:text-slate-700"
+              placeholder="Buscar placa..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.8fr', gap: 20 }}>
-        {/* LISTA */}
-        <div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 680, overflowY: 'auto' }}>
-            {filteredVehicles.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 13, padding: 16 }}>Nenhum veículo encontrado.</p>}
-            {filteredVehicles.map((v: any) => {
-              const pendentes = v.tickets.filter((t: any) => t.status !== 'Paga').length;
-              return (
-              <div key={v.id} onClick={() => setSelected(v)}
-                style={{ padding: '14px 16px', borderRadius: 10, cursor: 'pointer', border: `2px solid ${selected?.id === v.id ? 'var(--accent-color)' : pendentes > 0 ? 'rgba(239,68,68,0.3)' : 'var(--card-border)'}`, background: selected?.id === v.id ? 'rgba(59,130,246,0.1)' : 'rgba(255,255,255,0.03)', transition: 'all 0.15s' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                  <p style={{ fontWeight: 800, fontSize: 16 }}>{v.brandModel} {v.year ? `- ${v.year}` : ''}</p>
-                  {pendentes > 0 ? <StatusBadge status={'Aberta'} /> : <StatusBadge status={'Paga'} />}
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 4, background: 'rgba(255,255,255,0.1)', color: '#fff', letterSpacing: 1 }}>{v.plate}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getOwnerLabel(v.ownerUnit)}</span>
-                </div>
+          <div className="space-y-2 overflow-y-auto max-h-[650px] pr-2 custom-scrollbar">
+            {filteredVehicles.length === 0 ? (
+              <div className="card-hc p-8 text-center border-dashed border-white/10">
+                <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Sem Resultados</p>
               </div>
-            )})}
+            ) : filteredVehicles.map((v: any) => {
+              const pendentes = v.tickets.filter((t: any) => t.status !== 'Paga').length;
+              const isActive = selected?.id === v.id;
+              return (
+                <div
+                  key={v.id}
+                  onClick={() => setSelected(v)}
+                  className={cn(
+                    "p-6 rounded-xl border transition-all cursor-pointer group mb-1.5",
+                    isActive
+                      ? "bg-blue-600 border-blue-500 shadow-xl shadow-blue-600/30 text-white"
+                      : "bg-white/5 border-white/5 hover:bg-white/[0.08] hover:border-white/10"
+                  )}
+                >
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className={cn("text-sm font-bold tracking-tight", isActive ? "text-white" : "text-white")}>
+                          {v.plate}
+                        </h3>
+                        <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10", isActive ? "text-white/60" : "text-slate-500")}>
+                          {v.year}
+                        </span>
+                      </div>
+                      <p className={cn("text-[10px] font-medium uppercase tracking-widest", isActive ? "text-white/70" : "text-slate-500")}>
+                        {v.brandModel}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setVForm(v); setEditingId(v.id); setShowVehicleModal(true); }}
+                        className={cn("w-7 h-7 flex items-center justify-center rounded-lg transition-colors", isActive ? "bg-white/20 text-white" : "bg-white/5 text-slate-400 hover:text-white hover:bg-white/10")}
+                      >
+                        <Edit3 size={12} />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); deleteVehicle(v.id); }}
+                        className={cn("w-7 h-7 flex items-center justify-center rounded-lg transition-colors", isActive ? "bg-white/20 text-white" : "bg-white/5 text-slate-400 hover:text-red-400 hover:bg-red-400/10")}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <span className={cn("badge-hc flex items-center gap-1", isActive ? "bg-white/20 text-white border-transparent" : "badge-info")}>
+                      {(() => { const Icon = getOwnerLabel(v.ownerUnit).icon; return Icon ? <Icon size={8} /> : null; })()}
+                      {v.ownerUnit === 'Escritorio_A' ? 'UNIT A' : v.ownerUnit === 'Escritorio_B' ? 'UNIT B' : 'SOCIO'}
+                    </span>
+                    {pendentes > 0 && (
+                      <span className="badge-hc badge-danger animate-pulse flex items-center gap-1">
+                        <AlertTriangle size={8} /> INFRAÇÕES
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {/* PAINEL DE DETALHE */}
-        {selected ? (
-          <div className="glass-panel" style={{ border: '2px solid rgba(59,130,246,0.3)', position: 'relative' }}>
-            {/* Header do Painel */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
-              <div>
-                <p style={{ fontSize: 24, fontWeight: 800 }}>🚗 {selected.brandModel}</p>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, padding: '4px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.1)', letterSpacing: 1 }}>{selected.plate}</span>
-                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Ano: {selected.year || '-'} · Renavam: {selected.renavam || 'Não informado'} · {getOwnerLabel(selected.ownerUnit)}</span>
+        <div className="lg:col-span-2">
+          {selected ? (
+            <div className="card-hc self-start sticky top-4 border-white/10 glow-info">
+              {/* Header do Painel */}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 pb-6 border-b border-white/5 gap-4">
+                <div>
+                  <h3 className="subtitle-hc text-blue-400 mb-2 uppercase italic flex items-center gap-2">
+                    🚗 {selected.brandModel}
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <span className="px-4 py-1.5 bg-white text-black rounded-lg text-xs font-black tracking-[0.2em] shadow-xl shadow-white/5 border-2 border-white/20">
+                      {selected.plate}
+                    </span>
+                    <span className="data-hc flex items-center gap-3 text-[10px]">
+                          <span className="opacity-20 select-none">/</span> <span className="text-white font-black">{selected.year || 'N/A'}</span> 
+                          <span className="opacity-20 select-none">/</span> <span className="text-white font-black">{selected.renavam || 'S/ REN'}</span> 
+                          <span className="opacity-20 select-none">/</span> <span className="flex items-center gap-2 text-white font-black uppercase tracking-tighter">{(() => { const Icon = getOwnerLabel(selected.ownerUnit).icon; return Icon ? <Icon size={12} className="text-blue-400" /> : null; })()} {getOwnerLabel(selected.ownerUnit).label}</span>
+                        </span>
+                  </div>
                 </div>
+                
+                <button
+                  onClick={() => setShowTicketModal(true)}
+                  className="btn-hc-sm bg-red-600 hover:bg-red-500 text-white border-transparent gap-2"
+                >
+                  <ShieldAlert size={14} /> Lançar Multa
+                </button>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                 <button onClick={() => {
-                    setEditingId(selected.id);
-                    setVForm({ plate: selected.plate, brandModel: selected.brandModel, year: selected.year || '', ownerUnit: selected.ownerUnit, renavam: selected.renavam || '' });
-                    setShowVehicleModal(true);
-                 }} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--card-border)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>✏ Editar</button>
-                 <button onClick={() => deleteVehicle(selected.id)} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.1)', color: '#ef4444', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>🗑 Excluir</button>
-                 <button onClick={() => setShowTicketModal(true)} className="btn-primary" style={{ padding: '8px 16px', fontSize: 12, background: 'linear-gradient(135deg,#7f1d1d,#ef4444)' }}>
-                    🚨 Lançar Multa
-                 </button>
-              </div>
-            </div>
 
-            {/* Listagem de Multas do Veículo */}
-            <div>
-              <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12, letterSpacing: 1 }}>HISTÓRICO DE INFRAÇÕES</p>
-              {selected.tickets.length === 0 && <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>O veículo não possui multas registradas.</p>}
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                 {selected.tickets.map((t: any) => (
-                    <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderRadius: 8, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--card-border)' }}>
-                       <div>
-                          <p style={{ fontSize: 13, fontWeight: 700 }}>Auto: {t.infractionCode}</p>
-                          <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>Infração em: {new Date(t.infractionDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })} {t.points ? `· ${t.points} pts` : ''}</p>
-                       </div>
-                       <div style={{ textAlign: 'right' }}>
-                          <p style={{ fontSize: 14, fontWeight: 800, color: t.status === 'Paga' ? '#10b981' : '#ef4444', marginBottom: 4 }}>{fmt(t.amount)}</p>
+              {/* Listagem de Multas do Veículo */}
+              <div>
+                <div className="flex justify-between items-center mb-6">
+                  <p className="data-hc text-slate-500">Histórico de Infrações</p>
+                  {selected.tickets.length > 0 && (
+                    <span className="badge-hc badge-danger">
+                      {selected.tickets.length} OCORRÊNCIAS
+                    </span>
+                  )}
+                </div>
+
+                {selected.tickets.length === 0 ? (
+                  <div className="bg-white/5 rounded-xl p-16 border border-white/5 text-center border-dashed">
+                    <ShieldCheck size={48} className="mx-auto mb-6 opacity-20 text-emerald-500" />
+                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">Veículo sem multas pendentes</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3">
+                    {selected.tickets.map((t: any) => (
+                      <div key={t.id} className="bg-white/[0.03] hover:bg-white/[0.06] p-6 rounded-xl border border-white/5 transition-all flex justify-between items-center group relative overflow-hidden">
+                        {t.status !== 'Paga' && <div className="absolute left-0 top-0 w-1 h-full bg-red-500" />}
+                        <div className="flex-1">
+                          <p className="text-sm font-black text-white uppercase tracking-tight mb-2 italic">{t.infractionCode}</p>
+                          <div className="flex items-center gap-4">
+                            <p className="data-hc !text-[11px] normal-case bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                              {new Date(t.infractionDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+                            </p>
+                            {t.points && (
+                              <p className="text-[10px] font-black text-amber-500 uppercase tracking-widest bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                {t.points} PONTOS
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right flex flex-col items-end gap-3">
+                          <p className="text-xl font-black text-white tracking-tighter">{fmt(t.amount)}</p>
                           <StatusBadge status={t.status} />
-                       </div>
-                    </div>
-                 ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 400, color: 'var(--text-secondary)' }}>
-            <p style={{ fontSize: 40, marginBottom: 16 }}>🚗</p>
-            <p style={{ fontSize: 16, fontWeight: 600 }}>Selecione um Veículo</p>
-            <p style={{ fontSize: 13, marginTop: 8 }}>Clique em um item à esquerda para abrir o dossiê da frota</p>
-          </div>
-        )}
+          ) : (
+            <div className="card-hc border-2 border-dashed border-white/5 flex flex-col items-center justify-center min-h-[400px] text-center p-12 relative overflow-hidden group">
+              <div className="absolute inset-0 bg-white/[0.02] opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4 relative z-10">
+                <Car size={32} className="opacity-30" />
+              </div>
+              <p className="subtitle-hc mb-1 relative z-10 opacity-50">Selecione um Veículo</p>
+              <p className="data-hc max-w-[200px] lowercase relative z-10 opacity-30">Clique em um item da lista para gerenciar infrações</p>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* MODAL NOVO VEÍCULO */}
       {showVehicleModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
-          <div className="glass-panel fade-in" style={{ width: 500, padding: 32 }}>
-            <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 20 }}>{editingId ? 'Editar Veículo' : 'Adicionar Novo Veículo'}</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Placa (Obrigatório)*</label>
-                <input required className="input-base" style={{ textTransform: 'uppercase' }} placeholder="ABC1234" value={vForm.plate} onChange={e => setVForm(f => ({ ...f, plate: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))} />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[100] animate-in fade-in duration-200">
+          <div className="card-hc w-full max-w-md p-8 border-white/10 relative overflow-hidden shadow-2xl">
+            <h3 className="text-lg font-black text-white mb-6 tracking-tight uppercase">
+              {editingId ? 'Editar Veículo' : 'Novo Veículo'}
+            </h3>
+            
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <label className="data-hc">Placa do Veículo</label>
+                <input 
+                  required 
+                  className="input-hc h-11 text-sm font-black tracking-widest uppercase"
+                  placeholder="ABC1234" 
+                  value={vForm.plate} 
+                  onChange={e => setVForm(f => ({ ...f, plate: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))} 
+                />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Marca / Modelo*</label>
-                  <input required className="input-base" placeholder="Ex: Toyota Corolla" value={vForm.brandModel} onChange={e => setVForm(f => ({ ...f, brandModel: e.target.value }))} />
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="data-hc">Marca / Modelo</label>
+                  <input 
+                    required 
+                    className="input-hc h-11 text-sm font-bold"
+                    placeholder="Ex: Corolla" 
+                    value={vForm.brandModel} 
+                    onChange={e => setVForm(f => ({ ...f, brandModel: e.target.value }))} 
+                  />
                 </div>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Ano</label>
-                  <input className="input-base" placeholder="2023" value={vForm.year} onChange={e => setVForm(f => ({ ...f, year: e.target.value }))} />
+                <div className="space-y-1.5">
+                  <label className="data-hc">Ano</label>
+                  <input 
+                    className="input-hc h-11 text-sm font-bold"
+                    placeholder="2024" 
+                    value={vForm.year} 
+                    onChange={e => setVForm(f => ({ ...f, year: e.target.value }))} 
+                  />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Unidade Proprietária</label>
-                  <select className="input-base select-base" value={vForm.ownerUnit} onChange={e => setVForm(f => ({ ...f, ownerUnit: e.target.value }))}>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="data-hc">Proprietário</label>
+                  <select 
+                    className="input-hc h-11 text-sm font-bold appearance-none cursor-pointer"
+                    value={vForm.ownerUnit} 
+                    onChange={e => setVForm(f => ({ ...f, ownerUnit: e.target.value }))}
+                  >
                     <option value="Escritorio_A">Escritório A</option>
                     <option value="Escritorio_B">Escritório B</option>
-                    <option value="Pessoal_Socio">Pessoal do Sócio</option>
+                    <option value="Pessoal_Socio">Sócio</option>
                   </select>
                 </div>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>RENAVAM</label>
-                  <input className="input-base" placeholder="0000000000" value={vForm.renavam} onChange={e => setVForm(f => ({ ...f, renavam: e.target.value }))} />
+                <div className="space-y-1.5">
+                  <label className="data-hc">RENAVAM</label>
+                  <input 
+                    className="input-hc h-11 text-sm font-bold"
+                    placeholder="Opcional" 
+                    value={vForm.renavam} 
+                    onChange={e => setVForm(f => ({ ...f, renavam: e.target.value }))} 
+                  />
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 12, marginTop: 10 }}>
-                <button onClick={saveVehicle} className="btn-primary" style={{ flex: 1, padding: '12px' }}>{editingId ? 'Salvar Edição' : 'Salvar Veículo'}</button>
-                <button onClick={() => { setShowVehicleModal(false); setEditingId(null); setVForm({ plate: '', brandModel: '', year: '', ownerUnit: 'Escritorio_A', renavam: '' }); }} style={{ flex: 1, padding: '12px', borderRadius: 8, border: '1px solid var(--card-border)', background: 'transparent', color: '#fff', cursor: 'pointer' }}>Cancelar</button>
+
+              <div className="flex gap-3 pt-4 border-t border-white/5">
+                <button 
+                  onClick={saveVehicle} 
+                  className="flex-1 btn-hc-md"
+                >
+                  {editingId ? 'Salvar' : 'Cadastrar'}
+                </button>
+                <button 
+                  onClick={() => { setShowVehicleModal(false); setEditingId(null); setVForm({ plate: '', brandModel: '', year: '', ownerUnit: 'Escritorio_A', renavam: '' }); }}
+                  className="btn-hc-md bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white px-6"
+                >
+                  Cancelar
+                </button>
               </div>
             </div>
           </div>
@@ -296,48 +459,95 @@ export default function VeiculosPage() {
 
       {/* MODAL NOVA MULTA + OCR */}
       {showTicketModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
-          <div className="glass-panel fade-in" style={{ width: 500, padding: 32 }}>
-            <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 20 }}>Lançar Multa: {selected?.plate}</h3>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[100] animate-in zoom-in-95 duration-200">
+          <div className="card-hc w-full max-w-md p-8 border-white/10 relative shadow-2xl">
+            <h3 className="text-lg font-black text-white mb-6 tracking-tight flex items-center gap-2 uppercase">
+              <ShieldAlert size={20} className="text-red-500" /> Multa: <span className="text-red-500 font-extrabold">{selected?.plate}</span>
+            </h3>
             
-            {/* OCR Button */}
-            <div style={{ marginBottom: 20, padding: 16, background: 'rgba(239,68,68,0.06)', borderRadius: 12, border: '1px dashed rgba(239,68,68,0.4)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            {/* OCR Button Section */}
+            <div className="mb-8 p-6 bg-red-950/20 rounded-xl border border-dashed border-red-500/30 flex justify-between items-center group">
               <div>
-                <p style={{ fontSize: 12, fontWeight: 700, color: '#ef4444' }}>Leitura Inteligente</p>
-                <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Extraia do PDF do Detran</p>
+                <p className="text-[10px] font-black text-red-500 uppercase tracking-widest mb-1">Extração OCR</p>
+                <p className="text-[10px] text-slate-500 font-bold lowercase italic">Via PDF do Auto de Infração</p>
               </div>
-              <button disabled={ocrLoading} onClick={() => fileRef.current?.click()} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', color: '#ef4444', fontWeight: 600, fontSize: 12, cursor: ocrLoading ? 'not-allowed' : 'pointer' }}>
-                 {ocrLoading ? 'Lendo...' : '📄 Carregar PDF'}
+              <button 
+                disabled={ocrLoading} 
+                onClick={() => fileRef.current?.click()} 
+                className={cn(
+                  "px-6 py-2.5 rounded-xl h-10 border-2 font-black text-[10px] uppercase tracking-widest transition-all shadow-lg",
+                  ocrLoading 
+                    ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed' 
+                    : 'bg-white border-white text-black hover:bg-slate-200'
+                )}
+              >
+                 {ocrLoading ? 'Lendo...' : 'Carregar'}
               </button>
-              <input ref={fileRef} type="file" accept="application/pdf" style={{ display: 'none' }} onChange={handleOcr} />
+              <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={handleOcr} />
             </div>
 
-            {msg && <div style={{ fontSize: 12, padding: 12, borderRadius: 8, background: msg.includes('❌') ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', color: msg.includes('❌') ? '#ef4444' : '#10b981', marginBottom: 16 }}>{msg}</div>}
+            {msg && (
+              <div className={cn(
+                "mb-5 p-3 rounded-xl text-[10px] font-black uppercase tracking-wider animate-in slide-in-from-top-2",
+                msg.includes('❌') ? 'bg-red-900/20 text-red-400' : 'bg-emerald-900/20 text-emerald-400'
+              )}>
+                {msg}
+              </div>
+            )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Auto de Infração*</label>
-                  <input required className="input-base" placeholder="Nº do AIT" value={tForm.infractionCode} onChange={e => setTForm(f => ({ ...f, infractionCode: e.target.value }))} />
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="data-hc">Nº do Auto (AIT)</label>
+                  <input 
+                    required 
+                    className="input-hc h-11 text-sm font-black text-white placeholder:text-white/10"
+                    placeholder="Ex: 1D12345" 
+                    value={tForm.infractionCode} 
+                    onChange={e => setTForm(f => ({ ...f, infractionCode: e.target.value }))} 
+                  />
                 </div>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Data da Infração*</label>
-                  <input required type="date" className="input-base" value={tForm.infractionDate} onChange={e => setTForm(f => ({ ...f, infractionDate: e.target.value }))} />
+                <div className="space-y-1.5">
+                  <label className="data-hc">Data</label>
+                  <input 
+                    required 
+                    type="date" 
+                    className="input-hc h-11 text-xs font-bold text-white selection:bg-blue-500"
+                    value={tForm.infractionDate} 
+                    onChange={e => setTForm(f => ({ ...f, infractionDate: e.target.value }))} 
+                  />
                 </div>
               </div>
               
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Valor (R$)*</label>
-                  <input required type="number" step="0.01" className="input-base" placeholder="130,16" value={tForm.amount} onChange={e => setTForm(f => ({ ...f, amount: e.target.value }))} />
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="data-hc">Valor</label>
+                  <input 
+                    required 
+                    type="number" 
+                    className="input-hc h-11 text-sm font-black text-red-400"
+                    placeholder="0.00" 
+                    value={tForm.amount} 
+                    onChange={e => setTForm(f => ({ ...f, amount: e.target.value }))} 
+                  />
                 </div>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Pontos</label>
-                  <input type="number" className="input-base" placeholder="4" value={tForm.points} onChange={e => setTForm(f => ({ ...f, points: e.target.value }))} />
+                <div className="space-y-1.5">
+                  <label className="data-hc">Pontos</label>
+                  <input 
+                    type="number" 
+                    className="input-hc h-11 text-sm font-black text-amber-500 text-center"
+                    placeholder="0" 
+                    value={tForm.points} 
+                    onChange={e => setTForm(f => ({ ...f, points: e.target.value }))} 
+                  />
                 </div>
-                <div>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Status</label>
-                   <select className="input-base select-base" value={tForm.status} onChange={e => setTForm(f => ({ ...f, status: e.target.value }))}>
+                <div className="space-y-1.5">
+                  <label className="data-hc">Status</label>
+                   <select 
+                    className="input-hc h-11 text-[11px] font-bold appearance-none cursor-pointer"
+                    value={tForm.status} 
+                    onChange={e => setTForm(f => ({ ...f, status: e.target.value }))}
+                   >
                     <option value="Aberta">Aberta</option>
                     <option value="Recurso">Recurso</option>
                     <option value="Paga">Paga</option>
@@ -345,15 +555,33 @@ export default function VeiculosPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 12, marginTop: 10 }}>
-                <button onClick={saveTicket} className="btn-primary" style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg,#7f1d1d,#ef4444)' }}>Salvar e Lançar</button>
-                <button onClick={() => setShowTicketModal(false)} style={{ flex: 1, padding: '12px', borderRadius: 8, border: '1px solid var(--card-border)', background: 'transparent', color: '#fff', cursor: 'pointer' }}>Cancelar</button>
+              <div className="flex gap-3 pt-4 border-t border-white/5">
+                <button 
+                  onClick={saveTicket} 
+                  className="flex-1 btn-hc-md bg-red-600 hover:bg-red-500 text-white border-transparent"
+                >
+                  Confirmar
+                </button>
+                <button 
+                  onClick={() => setShowTicketModal(false)}
+                  className="btn-hc-md bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white px-6"
+                >
+                  Cancelar
+                </button>
               </div>
             </div>
           </div>
         </div>
       )}
 
+      <ConfirmationModal
+        isOpen={modal.open}
+        title={modal.title}
+        message={modal.message}
+        isDanger={modal.isDanger}
+        onConfirm={modal.onConfirm}
+        onCancel={() => setModal({ ...modal, open: false })}
+      />
     </div>
   );
 }

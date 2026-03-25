@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
+import { cn } from '@/lib/utils';
 
 const OcrUpload = dynamic(() => import('@/components/OcrUpload'), { ssr: false });
 
@@ -17,27 +18,31 @@ const RECURRENCE_OPTS = [
 /* ======================== CHIPS ======================== */
 function Chip({ label, emoji, selected, danger, onClick }: { label: string; emoji?: string; selected?: boolean; danger?: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} style={{
-      padding: '14px 20px', borderRadius: 12,
-      border: `2px solid ${selected ? (danger ? '#ef4444' : 'var(--accent-color)') : 'var(--card-border)'}`,
-      background: selected ? (danger ? 'rgba(239,68,68,0.18)' : 'rgba(59,130,246,0.18)') : 'rgba(255,255,255,0.03)',
-      color: selected ? (danger ? '#ef4444' : '#fff') : 'var(--text-secondary)',
-      cursor: 'pointer', fontSize: 14, fontWeight: selected ? 700 : 400, transition: 'all 0.15s',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 110,
-      transform: selected ? 'scale(1.04)' : 'scale(1)',
-      boxShadow: selected ? `0 0 16px ${danger ? 'rgba(239,68,68,0.3)' : 'rgba(59,130,246,0.3)'}` : 'none',
-    }}>
-      {emoji && <span style={{ fontSize: 24 }}>{emoji}</span>}
-      <span style={{ lineHeight: 1.2, textAlign: 'center' }}>{label}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all cursor-pointer min-w-[100px]",
+        selected
+          ? (danger ? "border-red-500 bg-red-50 text-red-600 scale-105 shadow-lg shadow-red-500/10" : "border-blue-500 bg-blue-50 text-blue-600 scale-105 shadow-lg shadow-blue-500/10")
+          : "border-slate-100 bg-slate-50/50 text-slate-500 hover:bg-slate-50 hover:border-slate-200"
+      )}
+    >
+      {emoji && <span className="text-xl">{emoji}</span>}
+      <span className="text-xs font-bold uppercase tracking-wider text-center leading-tight">{label}</span>
     </button>
   );
 }
 
 function StepLabel({ step, label }: { step: number; label: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-      <span style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--accent-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{step}</span>
-      <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: 0.5 }}>{label}</span>
+    <div className="flex items-center gap-3 mb-6">
+      <span className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-black flex-shrink-0">
+        {step}
+      </span>
+      <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+        {label}
+      </span>
     </div>
   );
 }
@@ -331,29 +336,33 @@ export default function EntradaRapida() {
 
   /* ======================== RENDER ======================== */
   return (
-    <div className="fade-in" style={{ maxWidth: 900, margin: '0 auto' }}>
+    <div className="fade-in max-w-[900px] mx-auto pb-12">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 }}>
+      <div className="flex justify-between items-start mb-10">
         <div>
-          <h2 style={{ fontSize: 28, fontWeight: 700 }}>⚡ Entrada Rápida</h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>Selecione com cliques · Campos inteligentes por contexto</p>
+          <h2 className="title-hc">⚡ Entrada Rápida</h2>
+          <p className="data-hc mt-1 lowercase">Selecione com cliques · Campos inteligentes por contexto</p>
         </div>
-        <button type="button" onClick={() => setShowOcr(!showOcr)} style={{ padding: '12px 20px', borderRadius: 8, border: '2px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.1)', color: '#ef4444', cursor: 'pointer', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button
+          type="button"
+          onClick={() => setShowOcr(!showOcr)}
+          className="btn-hc-md border-2 border-red-100 bg-red-50 text-red-600 hover:bg-red-100 flex items-center gap-2 shadow-sm"
+        >
           📄 {showOcr ? 'Fechar Importação' : 'Carregar PDF de Protesto'}
         </button>
       </div>
 
       {showOcr && (
-        <div className="glass-panel fade-in" style={{ marginBottom: 24 }}>
+        <div className="card-hc mb-8 fade-in">
           <OcrUpload onResult={handleOcr} />
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* STEP 1 */}
-        <div className="glass-panel" style={{ marginBottom: 16 }}>
+        <div className="card-hc">
           <StepLabel step={1} label="QUEM VAI PAGAR?" />
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <div className="flex gap-3 flex-wrap">
             {units.map((u: any) => (
               <Chip key={u.id} label={u.name} emoji={u.type === 'PJ' ? '🏛' : '👤'} selected={unit?.id === u.id} onClick={() => selectUnit(u)} />
             ))}
@@ -362,9 +371,9 @@ export default function EntradaRapida() {
 
         {/* STEP 2 */}
         {unit && (
-          <div className="glass-panel fade-in" style={{ marginBottom: 16 }}>
+          <div className="card-hc fade-in">
             <StepLabel step={2} label="QUAL O TIPO?" />
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div className="flex gap-3 flex-wrap">
               {types.map(t => {
                 const info = cascadeTree[treeKey!][t];
                 return <Chip key={t} label={info.label} emoji={info.emoji} selected={type === t} danger={t === 'Risco_Critico'} onClick={() => selectType(t)} />;
@@ -375,9 +384,9 @@ export default function EntradaRapida() {
 
         {/* STEP 3 */}
         {unit && type && (
-          <div className="glass-panel fade-in" style={{ marginBottom: 16 }}>
+          <div className="card-hc fade-in">
             <StepLabel step={3} label="QUAL O GRUPO?" />
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div className="flex gap-3 flex-wrap">
               {groups.map(g => {
                 const info = cascadeTree[treeKey!][type].groups[g];
                 return <Chip key={g} label={info.label} emoji={info.emoji} selected={group === g} danger={type === 'Risco_Critico'} onClick={() => selectGroup(g)} />;
@@ -388,20 +397,42 @@ export default function EntradaRapida() {
 
         {/* STEP 4 */}
         {unit && type && group && (
-          <div className="glass-panel fade-in" style={{ marginBottom: 16 }}>
+          <div className="card-hc fade-in">
             <StepLabel step={4} label="QUAL O ITEM?" />
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div className="flex gap-3 flex-wrap">
               {items.map((i: any) => (
                 <Chip key={i.id} label={i.label} emoji={i.emoji} selected={item?.id === i.id} danger={i.impactRisk >= 4} onClick={() => selectItem(i)} />
               ))}
             </div>
             {item && (
-              <div className="fade-in" style={{ marginTop: 16, padding: '12px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: 12 }}>
-                <span>📁 <strong>{item.categoryName}</strong></span>
-                <span>🔖 {item.categoryType}</span>
-                <span>⚡ Risco: <strong style={{ color: item.impactRisk >= 4 ? '#ef4444' : item.impactRisk === 3 ? '#f97316' : '#10b981' }}>{item.impactRisk}/5</strong></span>
-                {item.legalType && <span>⚖ {item.legalType.replaceAll('_', ' ')}</span>}
-                {item.isRecurrency && <span style={{ color: 'var(--accent-color)' }}>🔄 Aceita recorrência</span>}
+              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs">📁</span>
+                  <strong className="text-xs font-black text-slate-700 uppercase">{item.categoryName}</strong>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs">🔖</span>
+                  <span className="text-xs font-bold text-slate-500">{item.categoryType}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs">⚡</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-tight">Risco: </span>
+                  <strong className={cn("text-xs font-black", item.impactRisk >= 4 ? "text-red-600" : item.impactRisk === 3 ? "text-orange-500" : "text-emerald-500")}>
+                    {item.impactRisk}/5
+                  </strong>
+                </div>
+                {item.legalType && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs">⚖</span>
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">{item.legalType.replaceAll('_', ' ')}</span>
+                  </div>
+                )}
+                {item.isRecurrency && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-blue-500">🔄</span>
+                    <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Aceita recorrência</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -409,199 +440,236 @@ export default function EntradaRapida() {
 
         {/* STEP 5 — VALORES */}
         {item && (
-          <div className="glass-panel fade-in" style={{ marginBottom: 16 }}>
+          <div className="card-hc fade-in">
             <StepLabel step={5} label="VALOR & DATA" />
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
-              <div>
-                <label>Valor {isProtest ? 'Protestado (Original)' : '(R$)'} *</label>
-                <input required autoFocus type="number" step="0.01" min="0.01" className="input-base"
-                  style={{ fontSize: 22, fontWeight: 700, padding: '14px 16px' }}
-                  placeholder="0,00" value={value} onChange={e => setValue(e.target.value)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="data-hc ml-1">Valor {isProtest ? 'Protestado (Original)' : '(R$)'} *</label>
+                <input
+                  required
+                  autoFocus
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  className="input-hc !py-4 text-lg font-bold"
+                  placeholder="0,00"
+                  value={value}
+                  onChange={e => setValue(e.target.value)}
+                />
               </div>
-              <div>
-                <label>Data de Vencimento *</label>
-                <input required type="date" className="input-base" style={{ fontSize: 16, padding: '14px 16px' }}
-                  value={dueDate} onChange={e => setDueDate(e.target.value)} />
+              <div className="space-y-2">
+                <label className="data-hc ml-1">Data de Vencimento *</label>
+                <input
+                  required
+                  type="date"
+                  className="input-hc !py-4 text-base font-semibold"
+                  value={dueDate}
+                  onChange={e => setDueDate(e.target.value)}
+                />
               </div>
             </div>
 
             {/* ===== CAMPOS CONDICIONAIS: PROTESTO ===== */}
             {isProtest && (
-              <div className="fade-in" style={{ marginTop: 20, padding: 16, borderRadius: 12, background: 'rgba(239,68,68,0.06)', border: '2px solid rgba(239,68,68,0.3)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                  <p style={{ fontSize: 13, color: '#ef4444', fontWeight: 800, letterSpacing: 1 }}>⚖ DADOS DO PROTESTO EM CARTÓRIO</p>
-                  <a href="https://www.protestosp.com.br/" target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.1)', color: '#ef4444', textDecoration: 'none', fontWeight: 700, fontSize: 12 }}>
-                    🔍 Abrir CENPROT-SP
+              <div className="mt-8 p-6 rounded-3xl bg-red-50/30 border border-red-100 fade-in">
+                <div className="flex justify-between items-center mb-6">
+                  <p className="text-[10px] font-black text-red-600 uppercase tracking-[0.2em]">⚖ Dados do Protesto em Cartório</p>
+                  <a
+                    href="https://www.protestosp.com.br/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-hc-sm bg-white border border-red-100 text-red-600 hover:bg-red-50 flex items-center gap-1.5 shadow-sm"
+                  >
+                    <span>🔍</span> Abrir CENPROT-SP
                   </a>
                 </div>
 
-                {/* Cartório e Protocolo */}
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginBottom: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Cartório / Ofício *</label>
-                    <input required={isProtest} className="input-base" placeholder="Ex: 1º Tabelião de Protestos de SP" value={protestFields.registry} onChange={e => setProtestFields(f => ({ ...f, registry: e.target.value }))} />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Cartório / Ofício *</label>
+                    <input required={isProtest} className="input-hc !py-2.5 text-sm" placeholder="Ex: 1º Tabelião de Protestos de SP" value={protestFields.registry} onChange={e => setProtestFields(f => ({ ...f, registry: e.target.value }))} />
                   </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Nº do Protocolo / Título</label>
-                    <input className="input-base" placeholder="Ex: 00123456" value={protestFields.titleNumber} onChange={e => setProtestFields(f => ({ ...f, titleNumber: e.target.value }))} />
-                  </div>
-                </div>
-
-                {/* Datas */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Data de Emissão do Título</label>
-                    <input type="date" className="input-base" value={protestFields.dataEmissao} onChange={e => setProtestFields(f => ({ ...f, dataEmissao: e.target.value }))} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Data da Lavratura do Protesto</label>
-                    <input type="date" className="input-base" value={protestFields.dataLavratura} onChange={e => setProtestFields(f => ({ ...f, dataLavratura: e.target.value }))} />
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Protocolo / Título</label>
+                    <input className="input-hc !py-2.5 text-sm" placeholder="Ex: 00123456" value={protestFields.titleNumber} onChange={e => setProtestFields(f => ({ ...f, titleNumber: e.target.value }))} />
                   </div>
                 </div>
 
-                {/* Credor */}
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginBottom: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Nome do Credor</label>
-                    <input className="input-base" placeholder="Ex: Banco Bradesco S/A" value={protestFields.nomeCredor} onChange={e => setProtestFields(f => ({ ...f, nomeCredor: e.target.value }))} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Emissão do Título</label>
+                    <input type="date" className="input-hc !py-2.5 text-sm" value={protestFields.dataEmissao} onChange={e => setProtestFields(f => ({ ...f, dataEmissao: e.target.value }))} />
                   </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>CNPJ/CPF do Credor</label>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <input className="input-base" placeholder="00.000.000/0001-00" value={protestFields.cnpjCredor} onChange={e => setProtestFields(f => ({ ...f, cnpjCredor: e.target.value }))} style={{ flex: 1 }} />
-                      <button type="button" onClick={() => { if (protestFields.cnpjCredor) navigator.clipboard.writeText(protestFields.cnpjCredor); }}
-                        title="Copiar CNPJ" style={{ padding: '0 12px', borderRadius: 8, border: '1px solid var(--card-border)', background: 'rgba(255,255,255,0.05)', cursor: 'pointer', color: 'var(--text-secondary)' }}>📋</button>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Lavratura do Protesto</label>
+                    <input type="date" className="input-hc !py-2.5 text-sm" value={protestFields.dataLavratura} onChange={e => setProtestFields(f => ({ ...f, dataLavratura: e.target.value }))} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                  <div className="md:col-span-2 space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Nome do Credor</label>
+                    <input className="input-hc !py-2.5 text-sm" placeholder="Ex: Banco Bradesco S/A" value={protestFields.nomeCredor} onChange={e => setProtestFields(f => ({ ...f, nomeCredor: e.target.value }))} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">CNPJ/CPF</label>
+                    <div className="flex gap-2">
+                      <input className="input-hc !py-2.5 text-sm" placeholder="00.000..." value={protestFields.cnpjCredor} onChange={e => setProtestFields(f => ({ ...f, cnpjCredor: e.target.value }))} />
+                      <button type="button" onClick={() => { if (protestFields.cnpjCredor) navigator.clipboard.writeText(protestFields.cnpjCredor); }} className="p-2 transition-colors text-slate-400 hover:text-slate-600">📋</button>
                     </div>
                   </div>
                 </div>
 
-                {/* Negociação Financeira + Haircut */}
-                <div style={{ borderTop: '1px solid rgba(239,68,68,0.2)', paddingTop: 14, marginTop: 4 }}>
-                  <p style={{ fontSize: 11, color: '#f97316', fontWeight: 700, marginBottom: 10, letterSpacing: 1 }}>💰 NEGOCIAÇÃO (opcional — preencha se já negociado)</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                    <div>
-                      <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Valor Pago ao Credor</label>
-                      <input type="number" step="0.01" className="input-base" placeholder="0,00" value={protestFields.valorPagoCredor} onChange={e => setProtestFields(f => ({ ...f, valorPagoCredor: e.target.value }))} />
+                <div className="pt-6 border-t border-red-100">
+                  <p className="text-[10px] font-black text-orange-600 uppercase tracking-[0.2em] mb-4">💰 Negociação (Opcional)</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Pago ao Credor</label>
+                      <input type="number" step="0.01" className="input-hc !py-2.5 text-sm font-bold" placeholder="0,00" value={protestFields.valorPagoCredor} onChange={e => setProtestFields(f => ({ ...f, valorPagoCredor: e.target.value }))} />
                     </div>
-                    <div>
-                      <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Custas de Cartório</label>
-                      <input type="number" step="0.01" className="input-base" placeholder="0,00" value={protestFields.valorCustas} onChange={e => setProtestFields(f => ({ ...f, valorCustas: e.target.value }))} />
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Custas de Cartório</label>
+                      <input type="number" step="0.01" className="input-hc !py-2.5 text-sm font-bold" placeholder="0,00" value={protestFields.valorCustas} onChange={e => setProtestFields(f => ({ ...f, valorCustas: e.target.value }))} />
                     </div>
                   </div>
 
-                  {/* Cálculo Haircut em Tempo Real */}
                   {totalBaixa > 0 && (
-                    <div className="fade-in" style={{ padding: '14px 16px', borderRadius: 10, background: haircut !== null && haircut > 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)', border: `1px solid ${haircut !== null && haircut > 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className={cn(
+                      "flex justify-between items-center p-4 rounded-2xl border fade-in",
+                      haircut !== null && haircut > 0 ? "bg-emerald-50 border-emerald-100 text-emerald-700" : "bg-red-50 border-red-100 text-red-700"
+                    )}>
                       <div>
-                        <p style={{ fontSize: 12, fontWeight: 700, color: haircut !== null && haircut > 0 ? '#10b981' : '#ef4444' }}>
-                          💡 TOTAL PARA BAIXA · ECONOMIA (HAIRCUT)
-                        </p>
-                        <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 3 }}>
-                          {fmt(totalBaixa)} a pagar · Base: {fmt(valorOriginal)}
+                        <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Economia Estimada (Haircut)</p>
+                        <p className="text-[10px] font-bold mt-1 opacity-60 uppercase tracking-wide">
+                          {fmt(totalBaixa)} total · Base: {fmt(valorOriginal)}
                         </p>
                       </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontSize: 22, fontWeight: 800, color: haircut !== null && haircut > 0 ? '#10b981' : '#ef4444' }}>
-                          {haircut !== null ? (haircut > 0 ? `-${fmt(haircut)}` : `+${fmt(Math.abs(haircut))} a mais`) : '—'}
-                        </p>
-                      </div>
+                      <p className="text-xl font-black tracking-tight leading-none">
+                        {haircut !== null ? (haircut > 0 ? `-${fmt(haircut)}` : `+${fmt(Math.abs(haircut))}`) : '—'}
+                      </p>
                     </div>
                   )}
                 </div>
 
-                {/* Uploads específicos */}
-                <div style={{ borderTop: '1px solid rgba(239,68,68,0.2)', paddingTop: 14, marginTop: 14 }}>
-                  <p style={{ fontSize: 11, color: '#ef4444', fontWeight: 700, marginBottom: 10, letterSpacing: 1 }}>📎 DOCUMENTOS DO PROTESTO</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    {[
-                      { label: '💸 Comprovante de Pagamento', file: filePagamento, setFile: setFilePagamento, ref: fileRefPag },
-                      { label: '📄 Carta de Anuência', file: fileAnuencia, setFile: setFileAnuencia, ref: fileRefAnu },
-                    ].map(({ label, file, setFile, ref }) => (
-                      <div key={label}>
-                        <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</label>
-                        <div onClick={() => ref.current?.click()}
-                          style={{ marginTop: 6, padding: '12px', borderRadius: 8, border: `2px dashed ${file ? 'rgba(16,185,129,0.5)' : 'rgba(255,255,255,0.15)'}`, background: file ? 'rgba(16,185,129,0.06)' : 'rgba(255,255,255,0.02)', cursor: 'pointer', textAlign: 'center', fontSize: 12, color: file ? '#10b981' : 'var(--text-secondary)', transition: 'all 0.15s' }}>
-                          {file ? `✅ ${file.name}` : '📤 Clique para anexar PDF/Imagem'}
-                          <input ref={ref} type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={e => setFile(e.target.files?.[0] || null)} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-red-100">
+                  {[
+                    { label: '💸 Comprovante Pagto', file: filePagamento, setFile: setFilePagamento, ref: fileRefPag },
+                    { label: '📄 Carta de Anuência', file: fileAnuencia, setFile: setFileAnuencia, ref: fileRefAnu },
+                  ].map(({ label, file, setFile, ref }) => (
+                    <div key={label} className="space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">{label}</label>
+                      <button
+                        type="button"
+                        onClick={() => ref.current?.click()}
+                        className={cn(
+                          "w-full p-4 rounded-2xl border-2 border-dashed transition-all text-xs font-bold",
+                          file ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-slate-100 b-slate-50 text-slate-400 hover:border-slate-200"
+                        )}
+                      >
+                        {file ? `✅ ${file.name}` : '📤 Clique para anexar'}
+                        <input ref={ref} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
             {isFine && (
-              <div className="fade-in" style={{ marginTop: 16, padding: 16, borderRadius: 12, background: 'rgba(59,130,246,0.06)', border: '2px solid rgba(59,130,246,0.3)' }}>
-                <p style={{ fontSize: 13, color: 'var(--accent-color)', fontWeight: 800, letterSpacing: 1, marginBottom: 14 }}>🚗 DADOS DA MULTA DE TRÂNSITO</p>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginBottom: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Veículo *</label>
-                    <select required={isFine} className="input-base select-base" value={selectedVehicleId} onChange={e => setSelectedVehicleId(e.target.value)}>
+              <div className="mt-8 p-6 rounded-3xl bg-blue-50/30 border border-blue-100 fade-in">
+                <p className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] mb-6">🚗 Dados da Multa de Trânsito</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Veículo *</label>
+                    <select required={isFine} className="input-hc !py-2.5 text-sm font-semibold select-base" value={selectedVehicleId} onChange={e => setSelectedVehicleId(e.target.value)}>
                       <option value="">Selecione um veículo</option>
                       {vehicles.map((v: any) => (
                         <option key={v.id} value={v.id}>{v.plate} - {v.brandModel}</option>
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Auto de Infração</label>
-                    <input className="input-base" placeholder="Nº do AIT" value={infraction} onChange={e => setInfraction(e.target.value)} />
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Auto de Infração</label>
+                    <input className="input-hc !py-2.5 text-sm" placeholder="Nº do AIT" value={infraction} onChange={e => setInfraction(e.target.value)} />
                   </div>
                 </div>
               </div>
             )}
 
             {item?.id === 'multa_ab' && (
-              <div className="fade-in" style={{ marginTop: 16, padding: 14, borderRadius: 8, background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)' }}>
-                <p style={{ fontSize: 13, color: 'var(--accent-color)', fontWeight: 700 }}>🚗 Lançamento Simplificado de Multa (Compartilhada)</p>
-                <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>Para gerenciar infrações detalhadamente com a placa, acesse a <strong>Central de Veículos</strong> no menu lateral.</p>
-                <p style={{ fontSize: 11, color: 'var(--accent-color)', marginTop: 8 }}>⚖ Rateio 50/50 aplicado automaticamente entre Escritório A e B.</p>
+              <div className="mt-8 p-6 rounded-3xl bg-orange-50/30 border border-orange-100 fade-in">
+                <p className="text-[10px] font-black text-orange-600 uppercase tracking-[0.2em] mb-2">🚗 Multa Compartilhada (Simplificada)</p>
+                <p className="text-[11px] font-medium text-slate-500 leading-relaxed uppercase tracking-wide">
+                  Rateio 50/50 aplicado automaticamente entre Escritório A e B. <br/>
+                  Para detalhes como placa, use a <strong>Central de Veículos</strong>.
+                </p>
               </div>
             )}
 
             {/* RECORRÊNCIA */}
             {item?.isRecurrency && (
-              <div className="fade-in" style={{ marginTop: 16 }}>
-                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 10 }}>🔄 REPETIR ESTE LANÇAMENTO?</p>
-                <div style={{ display: 'flex', gap: 10 }}>
+              <div className="mt-8 pt-8 border-t border-slate-100 fade-in">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">🔄 Repetir este lançamento?</p>
+                <div className="flex gap-2 flex-wrap">
                   {RECURRENCE_OPTS.map(opt => (
-                    <button key={opt.value} type="button" onClick={() => setRecurrence(opt.value)}
-                      style={{ padding: '10px 16px', borderRadius: 8, border: `1px solid ${recurrence === opt.value ? 'var(--accent-color)' : 'var(--card-border)'}`, background: recurrence === opt.value ? 'rgba(59,130,246,0.15)' : 'transparent', color: recurrence === opt.value ? '#fff' : 'var(--text-secondary)', cursor: 'pointer', fontSize: 13, fontWeight: recurrence === opt.value ? 700 : 400 }}>
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setRecurrence(opt.value)}
+                      className={cn(
+                        "btn-hc-sm border-2",
+                        recurrence === opt.value
+                          ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-600/20"
+                          : "bg-white border-slate-100 text-slate-500 hover:border-slate-200"
+                      )}
+                    >
                       {opt.emoji} {opt.label}
                     </button>
                   ))}
                 </div>
                 {recurrence !== 'none' && (
-                  <p style={{ fontSize: 11, color: 'var(--accent-color)', marginTop: 8 }}>
-                    ✅ Serão gerados lançamentos até Dezembro/{new Date().getFullYear()}.
+                  <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest mt-4 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                    Serão gerados lançamentos até Dezembro/{new Date().getFullYear()}.
                   </p>
                 )}
               </div>
             )}
 
             {/* OBSERVAÇÕES */}
-            <div style={{ marginTop: 16 }}>
-              <label style={{ color: 'var(--text-secondary)', fontSize: 12 }}>Observações / Número da NF (opcional)</label>
-              <input className="input-base" placeholder="Ex: NF 4521, referente a reparo no ar condicionado..." value={notes} onChange={e => setNotes(e.target.value)} />
+            <div className="mt-8 space-y-2">
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Observações / Número da NF (opcional)</label>
+              <input className="input-hc !py-3 text-sm" placeholder="Ex: NF 4521, referente a reparo no ar condicionado..." value={notes} onChange={e => setNotes(e.target.value)} />
             </div>
           </div>
         )}
 
         {/* BOTÕES DE AÇÃO */}
         {item && (
-          <div className="fade-in" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="submit" disabled={!canSubmit || saving} className="btn-primary"
-              style={{ flex: 2, fontSize: 16, padding: '18px', background: item?.impactRisk >= 4 ? 'linear-gradient(135deg,#7f1d1d,#ef4444)' : undefined }}>
-              {saving ? '⏳ Salvando...' : '⚡ Lançar Passivo'}
+          <div className="flex gap-4 pt-4 fade-in">
+            <button
+              type="submit"
+              disabled={!canSubmit || saving}
+              className={cn(
+                "flex-2 py-5 rounded-[22px] text-white font-black text-xs uppercase tracking-[0.2em] shadow-2xl transition-all active:scale-95 disabled:opacity-50",
+                item?.impactRisk >= 4 ? "bg-red-600 shadow-red-600/30 hover:bg-red-700" : "bg-blue-600 shadow-blue-600/30 hover:bg-blue-700"
+              )}
+            >
+              {saving ? '⏳ SALVANDO...' : '⚡ Lançar Passivo'}
             </button>
-            <button type="button" disabled={!canSubmit || saving} onClick={handleSaveAndNext}
-              style={{ flex: 1, fontSize: 14, padding: '18px', borderRadius: 12, border: '2px solid var(--accent-color)', background: 'rgba(59,130,246,0.1)', color: 'var(--accent-color)', cursor: 'pointer', fontWeight: 700 }}>
-              💾 Salvar e Lançar Outro
+            <button
+              type="button"
+              disabled={!canSubmit || saving}
+              onClick={handleSaveAndNext}
+              className="flex-1 py-5 rounded-[22px] border-2 border-slate-200 text-slate-600 font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-50 transition-all active:scale-95 disabled:opacity-50"
+            >
+              💾 Salvar e Próximo
             </button>
-            <button type="button" onClick={resetAll}
-              style={{ padding: '18px 24px', borderRadius: 12, border: '1px solid var(--card-border)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 14 }}>
+            <button
+              type="button"
+              onClick={resetAll}
+              className="px-8 py-5 rounded-[22px] border-2 border-transparent text-slate-400 font-black text-xs uppercase tracking-[0.2em] hover:text-slate-600 transition-all"
+            >
               ↺ Reiniciar
             </button>
           </div>

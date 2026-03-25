@@ -17,7 +17,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ quoteI
 export async function DELETE(_req: Request, { params }: { params: Promise<{ quoteId: string }> }) {
   try {
     const { quoteId } = await params;
-    await prisma.purchaseQuote.delete({ where: { id: quoteId } });
+    await prisma.purchaseQuote.update({ 
+      where: { id: quoteId }, 
+      data: { deletedAt: new Date() } 
+    });
     return NextResponse.json({ ok: true });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

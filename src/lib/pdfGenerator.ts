@@ -130,3 +130,52 @@ export async function generatePurchasePDF(items: any[], unitName: string) {
   const pdfUrl = doc.output('bloburl');
   window.open(pdfUrl, '_blank');
 }
+
+export async function generateRoutinePDF(items: any[], unitName: string) {
+  const doc = new jsPDF('p', 'pt', 'a4');
+  const primaryColor: [number, number, number] = [31, 41, 55]; // Dark gray
+  
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+  doc.text('🛒 LISTA DE COMPRAS (ROTINA)', 40, 50);
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 100, 100);
+  doc.text(`Unidade: ${unitName}`, 40, 75);
+  doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`, 40, 90);
+  doc.line(40, 100, 550, 100);
+
+  const head = [['[  ]', 'Item', 'Qtd', 'Un', 'Observações']];
+  const body = items.map(item => [
+    '[   ]',
+    item.name,
+    item.quantity.toString(),
+    item.unit || 'un',
+    item.notes || '-'
+  ]);
+
+  autoTable(doc, {
+    startY: 120,
+    head: head,
+    body: body,
+    theme: 'grid',
+    headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
+    styles: { fontSize: 11, cellPadding: 10 },
+    columnStyles: {
+      0: { cellWidth: 40, halign: 'center' },
+      1: { cellWidth: 200, fontStyle: 'bold' },
+      2: { cellWidth: 40, halign: 'center' },
+      3: { cellWidth: 40, halign: 'center' },
+    }
+  });
+
+  const finalY = (doc as any).lastAutoTable.finalY + 40;
+  doc.setFontSize(10);
+  doc.setTextColor(150, 150, 150);
+  doc.text('Gerado via Central de Compras - Sistema Financeiro', 40, finalY);
+
+  const pdfUrl = doc.output('bloburl');
+  window.open(pdfUrl, '_blank');
+}

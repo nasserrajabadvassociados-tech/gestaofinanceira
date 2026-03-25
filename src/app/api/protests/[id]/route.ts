@@ -29,6 +29,7 @@ export async function PATCH(
     if (observacoes !== undefined) updateData.observacoes = observacoes;
     if (cnpjCredor !== undefined) updateData.cnpjCredor = cnpjCredor;
     if (nomeCredor !== undefined) updateData.nomeCredor = nomeCredor;
+    if (body.restore !== undefined) updateData.deletedAt = body.restore ? null : undefined;
 
     const updated = await prisma.protest.update({
       where: { id },
@@ -64,8 +65,9 @@ export async function DELETE(
 
     // Opcional: Se quiser limpar o status no Passivo pai, pode fazer aqui.
     // Mas por padrão, a exclusão física do Protesto resolve o vínculo.
-    const deleted = await prisma.protest.delete({
-      where: { id }
+    const deleted = await prisma.protest.update({
+      where: { id },
+      data: { deletedAt: new Date() }
     });
 
     return NextResponse.json({ success: true, deleted });

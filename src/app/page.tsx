@@ -1,6 +1,25 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { 
+  Activity, 
+  Filter, 
+  Building2, 
+  User as UserIcon, 
+  Scale, 
+  RefreshCw, 
+  Car, 
+  CheckCircle2, 
+  Trophy, 
+  ListChecks,
+  AlertTriangle,
+  TrendingUp,
+  TrendingDown,
+  ShieldAlert,
+  Zap,
+  Target
+} from 'lucide-react';
 
 const fmt = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
@@ -10,6 +29,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [budget, setBudget] = useState('');
   const [scenario, setScenario] = useState<any[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => { setMounted(true); }, []);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -38,194 +60,236 @@ export default function Dashboard() {
     setScenario(covered);
   };
 
+  if (!mounted) return null;
   if (!data && loading) return <div className="fade-in" style={{ padding: '40px', color: 'var(--text-secondary)' }}>Carregando dashboard...</div>;
 
   const pulse = data?.protestRisk ? 'pulse-danger' : '';
 
   return (
-    <div className="fade-in" style={{ maxWidth: 1200, margin: '0 auto' }}>
-
+    <div className="fade-in max-w-[1400px] mx-auto pb-12 px-4">
       {/* ==== HEADER COM FILTRO POR UNIDADE ==== */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
         <div>
-          <h2 style={{ fontSize: 26, fontWeight: 700 }}>🧭 Central de Comando</h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>Dados em tempo real · Foco em Gestão de Crise</p>
+          <h2 className="title-hc flex items-center gap-2 text-blue-400"><Activity size={24} /> Comando Geral</h2>
+          <p className="data-hc mt-1 lowercase text-slate-500">Monitoramento de Crise & Fluxo em Tempo Real</p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={() => setPayerFilter(null)}
-            style={{ padding: '10px 18px', borderRadius: 10, border: `2px solid ${!payerFilter ? 'var(--accent-color)' : 'var(--card-border)'}`, background: !payerFilter ? 'rgba(59,130,246,0.2)' : 'rgba(255,255,255,0.04)', color: !payerFilter ? '#fff' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: 700, fontSize: 13, transition: 'all 0.15s' }}>
-            🏦 Todas
+        <div className="flex bg-white/5 p-1 rounded-xl border border-white/5 backdrop-blur-sm gap-1">
+          <button 
+            onClick={() => setPayerFilter(null)}
+            className={cn(
+              "px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5",
+              !payerFilter 
+                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' 
+                : 'text-slate-500 hover:text-white hover:bg-white/5'
+            )}
+          >
+            <Filter size={10} /> Todas
           </button>
-          {data?.units?.map((u: any) => (
-            <button key={u.unitId} onClick={() => setPayerFilter(u.unitId === payerFilter ? null : u.name.includes('A') ? 'Escritorio_A' : u.name.includes('B') ? 'Escritorio_B' : 'Pessoal_Socio')}
-              style={{ padding: '10px 18px', borderRadius: 10, border: `2px solid ${payerFilter && u.unitName === data?.units?.find((x: any) => x.unitId)?.unitName ? 'var(--accent-color)' : 'var(--card-border)'}`, background: 'rgba(255,255,255,0.04)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 13, fontWeight: 600, transition: 'all 0.15s' }}>
-              {u.unitType === 'PJ' ? '🏛' : '👤'} {u.unitName.split(' ').slice(-2).join(' ')}
-            </button>
-          ))}
+          {data?.units?.map((u: any) => {
+            const name = u.unitName || u.name || '';
+            const isActive = payerFilter === (name.includes('A') ? 'Escritorio_A' : name.includes('B') ? 'Escritorio_B' : 'Pessoal_Socio');
+            return (
+              <button 
+                key={u.unitId} 
+                onClick={() => setPayerFilter(isActive ? null : (name.includes('A') ? 'Escritorio_A' : name.includes('B') ? 'Escritorio_B' : 'Pessoal_Socio'))}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
+                  isActive 
+                    ? 'bg-white text-black shadow-lg shadow-white/20' 
+                    : 'text-slate-500 hover:text-white hover:bg-white/5'
+                )}
+              >
+                {(u.unitName || u.name || '').split(' ').slice(-1).join(' ')}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* ==== ROW 1: CARDS DE ALERTA IMEDIATO ==== */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 20 }}>
-
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
         {/* SISBAJUD */}
-        <Link href="/protestos" className={`glass-panel ${pulse}`} style={{ textDecoration: 'none', color: 'inherit', border: `2px solid ${data?.protestRisk ? '#ef4444' : 'rgba(239,68,68,0.3)'}`, background: 'rgba(239,68,68,0.08)', position: 'relative', overflow: 'hidden', display: 'block' }}>
-          {data?.protestRisk && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg,#ef4444,#7f1d1d,#ef4444)', animation: 'shimmer 1.5s infinite' }} />}
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#ef4444', marginBottom: 8 }}>⚖ RISCO SISBAJUD</p>
-          <p style={{ fontSize: 26, fontWeight: 800, color: data?.protestRisk ? '#ef4444' : '#fff' }}>{fmt(data?.totalProtests || 0)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>{data?.protestCount || 0} protesto(s) em aberto</p>
-          {data?.protestRisk && <p style={{ fontSize: 10, color: '#ef4444', marginTop: 4, fontWeight: 700 }}>⚠ BLOQUEIO IMINENTE</p>}
+        <Link href="/protestos" className={cn("card-hc group relative overflow-hidden flex flex-col items-center justify-center text-center min-h-[160px]", data?.protestRisk && "glow-danger")}>
+          <p className="data-hc text-red-400 mb-3">Risco Sisbajud</p>
+          <p className={cn("text-3xl font-black tracking-tighter", data?.protestRisk ? "text-red-500" : "text-white")}>{fmt(data?.totalProtests || 0)}</p>
+          <div className="mt-4 flex flex-col items-center gap-1">
+             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{data?.protestCount || 0} Protestos</p>
+             {data?.protestRisk && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />}
+          </div>
         </Link>
-
-        {/* VENCIDAS HOJE */}
-        <Link href="/contas-fixas" className="glass-panel" style={{ textDecoration: 'none', color: 'inherit', border: `2px solid ${(data?.overdueCount || 0) > 0 ? '#f97316' : 'var(--card-border)'}`, background: (data?.overdueCount || 0) > 0 ? 'rgba(249,115,22,0.08)' : 'rgba(255,255,255,0.03)', display: 'block' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#f97316', marginBottom: 8 }}>📅 VENCIDAS (EM ATRASO)</p>
-          <p style={{ fontSize: 26, fontWeight: 800 }}>{fmt(data?.totalOverdueToday || 0)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>{data?.overdueCount || 0} conta(s) para regularizar</p>
+        {/* VENCIDAS */}
+        <Link href="/contas-fixas" className="card-hc group relative overflow-hidden glow-warning flex flex-col items-center justify-center text-center min-h-[160px]">
+          <p className="data-hc text-amber-400 mb-3">Vencidas (Atraso)</p>
+          <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalOverdueToday || 0)}</p>
+          <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">{data?.overdueCount || 0} Pendências</p>
         </Link>
-
         {/* PRÓXIMOS 7 DIAS */}
-        <Link href="/contas-fixas" className="glass-panel" style={{ textDecoration: 'none', color: 'inherit', border: `2px solid ${(data?.dueIn7Count || 0) > 0 ? '#eab308' : 'var(--card-border)'}`, background: (data?.dueIn7Count || 0) > 0 ? 'rgba(234,179,8,0.08)' : 'rgba(255,255,255,0.03)', display: 'block' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#eab308', marginBottom: 8 }}>📆 PRÓXIMOS 7 DIAS</p>
-          <p style={{ fontSize: 26, fontWeight: 800 }}>{fmt(data?.totalDueIn7 || 0)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>{data?.dueIn7Count || 0} conta(s) a vencer</p>
+        <Link href="/contas-fixas" className="card-hc group glow-info flex flex-col items-center justify-center text-center min-h-[160px]">
+          <p className="data-hc text-blue-400 mb-3">Próximos 7 Dias</p>
+          <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalDueIn7 || 0)}</p>
+          <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">{data?.dueIn7Count || 0} Compromissos</p>
         </Link>
-
         {/* PASSIVO TOTAL */}
-        <div className="glass-panel" style={{ borderTop: '3px solid var(--accent-color)' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: 'var(--accent-color)', marginBottom: 8 }}>💰 PASSIVO TOTAL</p>
-          <p style={{ fontSize: 26, fontWeight: 800 }}>{fmt(data?.totalConsolidated || 0)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>Consolidado todas as unidades</p>
+        <div className="card-hc glow-success flex flex-col items-center justify-center text-center min-h-[160px]">
+          <p className="data-hc text-slate-400 mb-3">Dívida Consolidada</p>
+          <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalConsolidated || 0)}</p>
+          <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">Total do Grupo</p>
         </div>
       </div>
 
       {/* ==== ROW 2: SAÚDE DAS UNIDADES ==== */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 }}>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
         {data?.units?.map((u: any) => (
-          <div key={u.unitId} className="glass-panel" style={{ borderLeft: `4px solid ${u.protestCount > 0 ? '#ef4444' : u.overdueCount > 0 ? '#f97316' : '#10b981'}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>{u.unitType === 'PJ' ? '🏛' : '👤'} {u.unitName}</p>
-              {u.protestCount > 0 && <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(239,68,68,0.2)', color: '#ef4444', fontWeight: 700 }}>⚖ {u.protestCount} PROTESTO</span>}
+          <div key={u.unitId} className="card-hc relative group transition-transform hover:-translate-y-1 flex flex-col items-center text-center">
+            <div className="flex justify-center items-center mb-4 w-full px-2">
+              <p className="data-hc !text-[9px] flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
+                <span className="text-blue-400 shrink-0">{u.unitType === 'PJ' ? <Building2 size={12} /> : <UserIcon size={12} />}</span> {u.unitName}
+              </p>
+              {u.protestCount > 0 && <span className="badge-hc badge-danger flex items-center gap-1 ml-2 shrink-0"><Scale size={10} /> {u.protestCount}</span>}
             </div>
-            <p style={{ fontSize: 22, fontWeight: 700, margin: '10px 0 6px' }}>{fmt(u.balance)}</p>
-            <p style={{ fontSize: 11, color: u.overdueCount > 0 ? '#f97316' : '#10b981' }}>{u.overdueCount} conta(s) vencida(s)</p>
+            <p className="value-hc mb-3 text-2xl">{fmt(u.balance)}</p>
+            <div className="flex items-center gap-2">
+              <div className={cn("w-1.5 h-1.5 rounded-full", u.overdueCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500')}></div>
+              <p className={cn("text-[10px] font-bold uppercase tracking-wider", u.overdueCount > 0 ? 'text-amber-500' : 'text-slate-500')}>
+                {u.overdueCount} em atraso
+              </p>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* ==== ROW 3: CONFUSÃO PATRIMONIAL + FROTA + TOP CREDORES ==== */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.5fr', gap: 16, marginBottom: 20 }}>
-
+      {/* ==== ROW 3: CENÁRIOS ==== */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
         {/* CONFUSÃO PATRIMONIAL */}
-        <div className="glass-panel" style={{ border: `2px solid ${(data?.totalPatrimonialConfusion || 0) > 0 ? 'rgba(139,92,246,0.5)' : 'var(--card-border)'}`, background: 'rgba(139,92,246,0.06)' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#8b5cf6', marginBottom: 8 }}>🔀 CONFUSÃO PATRIMONIAL</p>
-          <p style={{ fontSize: 22, fontWeight: 700 }}>{fmt(data?.totalPatrimonialConfusion || 0)}</p>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8, lineHeight: 1.5 }}>
-            {(data?.patrimonialConfusionCount || 0)} pagamentos pessoais feitos com recursos da empresa.
+        <div className="card-hc glow-info flex flex-col items-center justify-center text-center">
+          <div>
+            <p className="data-hc text-purple-400 mb-4 flex items-center justify-center gap-2"><RefreshCw size={14} /> Confusão Patrimonial</p>
+            <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalPatrimonialConfusion || 0)}</p>
+          </div>
+          <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">
+            {data?.patrimonialConfusionCount || 0} Despesas Pessoais
           </p>
-          <p style={{ fontSize: 10, color: '#8b5cf6', marginTop: 6, fontWeight: 600 }}>Impacto direto no caixa do escritório</p>
         </div>
 
-        {/* FROTA / PLACA CAMPEÃ */}
-        <Link href="/veiculos" className="glass-panel" style={{ textDecoration: 'none', color: 'inherit', border: `2px solid ${data?.topOffender ? 'rgba(249,115,22,0.4)' : 'var(--card-border)'}`, background: 'rgba(249,115,22,0.05)', display: 'block' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#f97316', marginBottom: 8 }}>🚗 INDICADOR DE FROTA</p>
+        {/* FROTA */}
+        <Link href="/veiculos" className="card-hc glow-warning flex flex-col items-center justify-center text-center">
+          <p className="data-hc text-orange-400 mb-4 flex items-center justify-center gap-2"><Car size={14} /> Frota Placa Crítica</p>
           {data?.topOffender ? (
             <>
-              <p style={{ fontSize: 28, fontWeight: 800, letterSpacing: 2, color: '#f97316' }}>{data.topOffender.plate}</p>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>
-                {data.topOffender.count} multa(s) · {fmt(data.topOffender.total)}
+              <p className="text-4xl font-black text-orange-500 tracking-tighter mb-1">{data.topOffender.plate}</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-2">
+                {data.topOffender.count} Multas · {fmt(data.topOffender.total)}
               </p>
-              <p style={{ fontSize: 10, color: '#f97316', marginTop: 6, fontWeight: 600 }}>Placa com mais passivo de trânsito</p>
             </>
           ) : (
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 12 }}>✅ Nenhuma multa ativa</p>
+            <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-1"><CheckCircle2 size={10} /> Em dia</p>
           )}
-          {data?.fleetFineCount > 0 && <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 6 }}>Total de {data.fleetFineCount} multa(s) na frota</p>}
         </Link>
 
-        {/* TOP 5 CREDORES */}
-        <div className="glass-panel">
-          <p style={{ fontSize: 13, fontWeight: 700, marginBottom: 16 }}>🏆 Top 5 Credores — Negocie Primeiro</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* MAIORES CREDORES */}
+        <div className="card-hc border-slate-500/10">
+          <p className="data-hc mb-6 flex items-center gap-2"><Trophy size={14} className="text-amber-500" /> Principais Credores</p>
+          <div className="space-y-4">
             {(data?.top5Creditors || []).map((c: any, i: number) => {
               const max = data?.top5Creditors?.[0]?.value || 1;
               const pct = Math.round((c.value / max) * 100);
-              const colors = ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#8b5cf6'];
+              const colors = ['bg-red-500', 'bg-amber-500', 'bg-yellow-500', 'bg-blue-500', 'bg-purple-500'];
               return (
-                <div key={i}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600 }}>#{i + 1} {c.name}</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: colors[i] }}>{fmt(c.value)}</span>
+                <div key={i} className="space-y-2">
+                  <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
+                    <span className="text-slate-400 max-w-[150px]">{c.name}</span>
+                    <span className="text-white">{fmt(c.value)}</span>
                   </div>
-                  <div style={{ height: 4, borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, borderRadius: 3, background: colors[i], transition: 'width 0.5s' }} />
+                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div className={cn("h-full rounded-full transition-all duration-1000", colors[i])} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
             })}
-            {!data?.top5Creditors?.length && <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Nenhum credor a exibir</p>}
           </div>
         </div>
       </div>
 
-      {/* ==== ROW 4: CENÁRIO DE PAGAMENTO ==== */}
-      <div className="glass-panel" style={{ marginBottom: 20, border: '2px solid rgba(16,185,129,0.3)', background: 'rgba(16,185,129,0.04)' }}>
-        <p style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, color: '#10b981' }}>💡 Simulador de Cenário de Pagamento</p>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
-          <input
-            className="input-base"
-            style={{ maxWidth: 260, fontSize: 18, fontWeight: 700 }}
-            placeholder="R$ disponível agora"
-            value={budget}
-            onChange={e => setBudget(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && runScenario()}
-          />
-          <button onClick={runScenario} className="btn-primary" style={{ width: 'auto', padding: '12px 20px', background: 'linear-gradient(135deg,#065f46,#10b981)', fontSize: 14 }}>
-            ▶ Simular Pagamentos
-          </button>
+      {/* ==== SIMULADOR ==== */}
+      <div className="card-hc !bg-emerald-950/20 border-emerald-500/40 p-10 mb-12 overflow-hidden relative">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/[0.05] blur-3xl rounded-full -mr-20 -mt-20" />
+        <div className="relative z-10">
+          <p className="text-[11px] font-black text-emerald-400 uppercase tracking-[0.3em] mb-8 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Simulador de Fluxo de Caixa
+          </p>
+          <div className="flex flex-col lg:flex-row gap-6">
+            <input
+              className="flex-1 h-16 bg-white/5 border border-white/10 rounded-xl px-8 text-white text-2xl font-black placeholder:text-emerald-900/40 outline-none focus:border-emerald-500/50 focus:bg-white/10 transition-all"
+              placeholder="Digite o valor disponível (ex: 5000,00)"
+              value={budget}
+              onChange={e => setBudget(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && runScenario()}
+            />
+            <button onClick={runScenario} className="bg-emerald-600 hover:bg-emerald-500 text-white min-w-[240px] h-16 rounded-xl text-[12px] font-black uppercase tracking-[0.2em] shadow-xl shadow-emerald-900/40 transition-all transform active:scale-95">
+              Simular Quitação
+            </button>
+          </div>
           {scenario.length > 0 && (
-            <p style={{ fontSize: 13, color: '#10b981', fontWeight: 700 }}>
-              ✅ Você consegue quitar {scenario.length} conta(s) por ordem de prioridade
-            </p>
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-4">
+              {scenario.map((item: any, i: number) => (
+                <div key={item.id} className="bg-white/5 border border-white/10 p-5 rounded-xl flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <span className="text-[12px] font-black text-emerald-500 shrink-0">#{i + 1}</span>
+                    <p className="text-white font-bold text-[11px] uppercase tracking-wide truncate">{item.description}</p>
+                  </div>
+                  <p className="text-white font-black text-[12px] shrink-0 whitespace-nowrap">{fmt(item.updatedValue)}</p>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-        {scenario.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {scenario.map((item: any, i: number) => (
-              <div key={item.id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 14px', borderRadius: 8, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)' }}>
-                <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{i + 1}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontWeight: 600, fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{item.description}</p>
-                  <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{item.unitName} · Risco {item.impactRisk}/5</p>
-                </div>
-                <p style={{ fontWeight: 700, fontSize: 14, color: '#10b981' }}>{fmt(item.updatedValue)}</p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* ==== ROW 5: ORDEM DE PAGAMENTO COMPLETA ==== */}
-      <div className="glass-panel">
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>🎯 Fila Completa de Pagamento (por Criticidade)</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', maxHeight: 400 }}>
-          {data?.paymentOrder?.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>🎉 Nenhum passivo em aberto!</p>}
-          {data?.paymentOrder?.slice(0, 15).map((item: any, i: number) => {
+      {/* ==== FILA ÚNICA DE PAGAMENTO ==== */}
+      <div className="card-hc border-white/5 p-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6 border-b border-white/5 pb-8">
+           <div>
+             <h3 className="subtitle-hc uppercase flex items-center gap-3 text-blue-400 text-lg"><Target size={24} /> Fila Única de Pagamento</h3>
+             <p className="data-hc mt-2 lowercase text-slate-500 text-xs">Prioridade por criticidade jurídica e vencimento</p>
+           </div>
+           <div className="text-right">
+             <p className="data-hc text-red-400 mb-1">Total Passivo</p>
+             <p className="text-2xl font-black text-red-500 tracking-tighter">{fmt(data?.totalConsolidated || 0)}</p>
+           </div>
+        </div>
+        
+        <div className="space-y-3 max-h-[700px] overflow-y-auto pr-4 custom-scrollbar">
+          {data?.paymentOrder?.map((item: any, i: number) => {
             const targetHref = item.isProtest ? '/protestos' : item.isFine ? '/veiculos' : '/contas-fixas';
+            const riskClasses: Record<string, string> = {
+              CRÍTICO: 'badge-danger',
+              ALTO: 'badge-warning',
+              MÉDIO: 'badge-info',
+              BAIXO: 'badge-success',
+            };
+            
             return (
-              <Link key={item.id} href={targetHref} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', gap: 12, alignItems: 'center', padding: '10px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: `1px solid ${item.criticality.color}25`, cursor: 'pointer', transition: 'background 0.2s' }}>
-                <span style={{ minWidth: 24, height: 24, borderRadius: '50%', background: item.criticality.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0, color: '#fff' }}>{i + 1}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontWeight: 600, fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{item.description}</p>
-                  <p style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                    {item.unitName} · {item.daysOverdue > 0 ? `${item.daysOverdue}d em atraso` : 'A vencer'}
-                    {item.isProtest && <span style={{ marginLeft: 8, color: '#ef4444', fontWeight: 700 }}>⚖ PROTESTO</span>}
-                    {item.isFine && <span style={{ marginLeft: 8, color: '#3b82f6', fontWeight: 700 }}>🚗 MULTA</span>}
-                  </p>
+              <Link key={item.id} href={targetHref} className="flex items-center justify-between p-5 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-blue-500/30 transition-all rounded-xl group">
+                <div className="flex items-center gap-6 flex-1 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-slate-400 font-black text-[12px] group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
+                    {i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-white uppercase tracking-tight mb-2 truncate">{item.description}</p>
+                    <div className="flex items-center gap-4">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest whitespace-nowrap">{item.unitName}</span>
+                      <span className={cn("text-[10px] font-bold uppercase tracking-widest whitespace-nowrap", item.daysOverdue > 0 ? 'text-red-400' : 'text-emerald-400')}>
+                        {item.daysOverdue > 0 ? `${item.daysOverdue} dias em atraso` : 'em dia'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <p style={{ fontWeight: 700, fontSize: 14 }}>{fmt(item.updatedValue)}</p>
-                  <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: `${item.criticality.color}20`, color: item.criticality.color }}>{item.criticality.level}</span>
+                
+                <div className="flex items-center gap-10 min-w-[240px] justify-end shrink-0 ml-4">
+                   <span className={cn("badge-hc min-w-[80px] text-center", riskClasses[item.criticality.level])}>
+                    {item.criticality.level}
+                  </span>
+                  <p className="text-lg font-black text-white tracking-tighter w-32 text-right">{fmt(item.updatedValue)}</p>
                 </div>
               </Link>
             );
@@ -234,9 +298,10 @@ export default function Dashboard() {
       </div>
 
       <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
         @keyframes shimmer { 0%,100%{opacity:1} 50%{opacity:0.4} }
-        @keyframes pulse-border { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)} 50%{box-shadow:0 0 0 8px rgba(239,68,68,0)} }
-        .pulse-danger { animation: pulse-border 1.5s infinite; }
       `}</style>
     </div>
   );

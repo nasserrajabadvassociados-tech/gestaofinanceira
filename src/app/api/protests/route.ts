@@ -13,6 +13,7 @@ export async function GET() {
         },
         attachments: true,
       },
+      where: { deletedAt: null },
       orderBy: { liability: { dueDate: 'asc' } }
     });
 
@@ -28,6 +29,36 @@ export async function GET() {
 
     return NextResponse.json({ protests: enriched, totalEconomia });
   } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { liabilityId, registry, titleNumber } = body;
+
+    if (!liabilityId || !registry || !titleNumber) {
+      return NextResponse.json({ error: 'Campos obrigatórios: liabilityId, registry, titleNumber' }, { status: 400 });
+    }
+
+    const protest = await prisma.protest.create({
+      data: {
+        liabilityId,
+        registry,
+        titleNumber,
+        statusBaixa: 'Aberto',
+      },
+      include: {
+        liability: { include: { unit: true, category: true } },
+        attachments: true,
+      }
+    });
+
+    return NextResponse.json(protest, { status: 201 });
+  } catch (err: any) {
+    if (err.code === 'P2002') {
+      return NextResponse.json({ error: 'Este passivo já possui um protesto associado.' }, { status: 400 });
+    }
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

@@ -19,6 +19,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       contactHistory: body.contactHistory,
       isShared: body.isShared !== undefined ? Boolean(body.isShared) : undefined,
       sharePercent: body.sharePercent !== undefined ? Number(body.sharePercent) : undefined,
+      deletedAt: body.restore ? null : undefined,
     },
     include: { category: true, unit: true, trafficTicket: { include: { vehicle: true } }, protest: true }
   });
@@ -50,6 +51,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
   }
 
-  await prisma.liability.delete({ where: { id } });
+  
+  await prisma.liability.update({ 
+    where: { id },
+    data: { deletedAt: new Date() }
+  });
   return NextResponse.json({ success: true });
 }

@@ -1,9 +1,17 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Plus, 
+  Trash2, 
+  Handshake, 
+  Settings, 
+  DollarSign 
+} from 'lucide-react';
+import ConfirmationModal from '@/components/ConfirmationModal';
 
 const PAYER_UNITS = ['Escritorio_A', 'Escritorio_B', 'Pessoal_Socio'];
 const PAYER_LABELS: Record<string, string> = { Escritorio_A: 'Escritório A', Escritorio_B: 'Escritório B', Pessoal_Socio: 'Pessoal do Sócio' };
-const LEGAL_TYPES = ['Custas_Processuais', 'Assinaturas_Tokens', 'OAB', 'Protestos_Cartorio', 'Operacional_Escritorio'];
+const LEGAL_TYPES = ['Custas_Processuais', 'Assinaturas_Tokens', 'OAB', 'Operacional_Escritorio'];
 const STATUS_OPTS = ['Aberto', 'Vencido', 'Negociado', 'Pago'];
 const CRITICALITY_COLORS: Record<string, string> = { CRÍTICO: '#ef4444', ALTO: '#f97316', MÉDIO: '#eab308', BAIXO: '#3b82f6', PAGO: '#6b7280' };
 
@@ -11,7 +19,6 @@ const emptyForm = {
   description: '', originalValue: '', dueDate: '', status: 'Aberto',
   unitId: '', categoryId: '', payerUnit: '', fundSource: '', legalType: '',
   impactRisk: '1', contactHistory: '', isShared: false, sharePercent: '50',
-  protestRegistry: '', protestTitle: '', isRisk: '',
 };
 
 export default function PassivosPage() {
@@ -25,6 +32,7 @@ export default function PassivosPage() {
   const [filterUnit, setFilterUnit] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [contactEdit, setContactEdit] = useState<{ id: string; value: string } | null>(null);
+  const [modal, setModal] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void; isDanger?: boolean }>({ open: false, title: '', message: '', onConfirm: () => {} });
 
   const loadData = useCallback(() => {
     const qs = new URLSearchParams();
@@ -52,7 +60,6 @@ export default function PassivosPage() {
       impactRisk: form.impactRisk, contactHistory: form.contactHistory,
       isShared: form.isShared, sharePercent: form.isShared ? form.sharePercent : null,
     };
-    if (form.isRisk === 'protest') payload.protest = { registry: form.protestRegistry, titleNumber: form.protestTitle };
 
     const url = editId ? `/api/liabilities/${editId}` : '/api/liabilities';
     const method = editId ? 'PUT' : 'POST';
@@ -60,16 +67,29 @@ export default function PassivosPage() {
     setForm({ ...emptyForm }); setEditId(null); setShowForm(false); setLoading(false); loadData();
   };
 
-  const handleDelete = async (id: string, contactHistory?: string) => {
-    let restore = false;
+  const handleDelete = (id: string, contactHistory?: string) => {
     if (contactHistory && contactHistory.includes('[QUOTE_IDS:')) {
-      const ask = confirm('Este passivo foi gerado pela Central de Compras.\nDeseja DEVOLVER os itens para a aba de Pendentes?\n\n[OK] = Devolver p/ Compras\n[Cancelar] = Apenas Apagar Passivo');
-      restore = ask;
+      setModal({
+        open: true,
+        isDanger: true,
+        title: 'Devolver p/ Compras?',
+        message: 'Este passivo foi gerado pela Central de Compras. Deseja DEVOLVER os itens para a aba de Pendentes ou apenas excluir o registro?',
+        onConfirm: () => performDelete(id, true),
+      });
     } else {
-      if (!confirm('Tem certeza que deseja excluir permanentemente este Passivo?')) return;
+      setModal({
+        open: true,
+        isDanger: true,
+        title: 'Excluir Passivo?',
+        message: 'Tem certeza que deseja excluir este Passivo? Ele poderá ser restaurado futuramente (Soft-Delete).',
+        onConfirm: () => performDelete(id, false),
+      });
     }
-    
+  };
+
+  const performDelete = async (id: string, restore: boolean) => {
     await fetch(`/api/liabilities/${id}?restoreCompras=${restore}`, { method: 'DELETE' });
+    setModal({ ...modal, open: false });
     loadData();
   };
 
@@ -79,7 +99,7 @@ export default function PassivosPage() {
       unitId: item.unitId, categoryId: item.categoryId, payerUnit: item.payerUnit,
       fundSource: item.fundSource || '', legalType: item.legalType || '',
       impactRisk: String(item.impactRisk), isShared: item.isShared, sharePercent: String(item.sharePercent || '50'),
-      isRisk: '', dueDate: '',
+      dueDate: '',
     });
     setEditId(null); setShowForm(true);
   };
@@ -91,7 +111,6 @@ export default function PassivosPage() {
       payerUnit: item.payerUnit, fundSource: item.fundSource || '', legalType: item.legalType || '',
       impactRisk: String(item.impactRisk), contactHistory: item.contactHistory || '',
       isShared: item.isShared, sharePercent: String(item.sharePercent || '50'),
-      protestRegistry: '', protestTitle: '', isRisk: '',
     });
     setEditId(item.id); setShowForm(true);
   };
@@ -108,175 +127,273 @@ export default function PassivosPage() {
   }, {});
 
   return (
-    <div className="fade-in">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+    <div className="fade-in max-w-[1400px] mx-auto pb-12 text-white">
+      <div className="flex justify-between items-end mb-12">
         <div>
-          <h2 style={{ fontSize: 28, fontWeight: 700 }}>Passivos / Despesas</h2>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>CRUD completo com duplicação e histórico de negociação</p>
+          <h2 className="title-hc text-red-500 flex items-center gap-3 text-3xl font-black tracking-tighter uppercase italic">💸 Gestão de Passivos</h2>
+          <p className="data-hc mt-2 lowercase text-slate-500 font-medium tracking-widest italic opacity-60">Monitoramento de Dívidas · Haircut · Fluxo de Caixa</p>
         </div>
-        <button className="btn-primary" style={{ width: 'auto', padding: '12px 24px' }} onClick={() => { setShowForm(!showForm); setEditId(null); setForm({ ...emptyForm }); }}>
-          {showForm ? '✕ Fechar' : '+ Novo Passivo'}
+        <button 
+          className="btn-hc-md bg-red-600 hover:bg-red-500 text-white shadow-2xl shadow-red-600/30 px-8 gap-2"
+          onClick={() => { setShowForm(!showForm); setEditId(null); setForm({ ...emptyForm }); }}
+        >
+          {showForm ? '✕ Cancelar' : '➕ Novo Passivo'}
         </button>
       </div>
 
       {/* FILTROS */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24 }}>
-        <select className="input-base select-base" style={{ maxWidth: 200 }} value={filterUnit} onChange={e => setFilterUnit(e.target.value)}>
+      <div className="flex gap-4 mb-10 card-hc !p-5 border-white/5 bg-white/[0.02]">
+        <select className="input-hc h-11 text-[10px]" value={filterUnit} onChange={e => setFilterUnit(e.target.value)}>
           <option value="">Todas as Unidades</option>
           {PAYER_UNITS.map(u => <option key={u} value={u}>{PAYER_LABELS[u]}</option>)}
         </select>
-        <select className="input-base select-base" style={{ maxWidth: 160 }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+        <select className="input-hc h-11 text-[10px]" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Qualquer Status</option>
           {STATUS_OPTS.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
-        <button onClick={loadData} style={{ padding: '10px 18px', borderRadius: 8, border: '1px solid var(--card-border)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer' }}>↺ Atualizar</button>
+        <button onClick={loadData} className="px-6 h-11 hover:bg-white/5 text-slate-500 hover:text-white text-[9px] font-black uppercase tracking-[0.2em] transition-all rounded-lg border border-transparent hover:border-white/5">
+          ↺ Sincronizar
+        </button>
       </div>
 
       {/* FORMULÁRIO */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="glass-panel fade-in" style={{ marginBottom: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <h3 style={{ fontWeight: 600 }}>{editId ? 'Editar Passivo' : 'Novo Passivo'}</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 16 }}>
-            <div><label>Descrição *</label><input required className="input-base" placeholder="Ex: NF 1234 – Aluguel" value={form.description} onChange={e => f('description', e.target.value)} /></div>
-            <div><label>Valor Original (R$) *</label><input required type="number" step="0.01" className="input-base" value={form.originalValue} onChange={e => f('originalValue', e.target.value)} /></div>
-            <div><label>Vencimento *</label><input required type="date" className="input-base" value={form.dueDate} onChange={e => f('dueDate', e.target.value)} /></div>
+        <form onSubmit={handleSubmit} className="card-hc !p-12 border-red-500/10 glow-danger mb-16 animate-in slide-in-from-top-4 duration-500">
+          <div className="flex items-center gap-4 mb-10 border-b border-white/5 pb-8">
+             <div className="w-12 h-12 bg-red-600/10 rounded-lg flex items-center justify-center text-red-500 font-black border border-red-500/20 shadow-lg">
+               {editId ? '✎' : '+'}
+             </div>
+             <h3 className="text-2xl font-black text-white uppercase italic tracking-tight">{editId ? 'Editar Detalhes do Passivo' : 'Protocolar Novo Passivo'}</h3>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 16 }}>
-            <div><label>Unidade Vinculada *</label>
-              <select required className="input-base select-base" value={form.unitId} onChange={e => f('unitId', e.target.value)}>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Descrição do Gasto *</label>
+              <input required className="input-hc h-14 text-sm font-bold placeholder:text-slate-800" placeholder="Ex: NF 1234 – Aluguel" value={form.description} onChange={e => f('description', e.target.value)} />
+            </div>
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Valor Original (R$) *</label>
+              <div className="relative">
+                <input required type="number" step="0.01" className="input-hc h-14 text-xl font-black text-red-500 pr-12" value={form.originalValue} onChange={e => f('originalValue', e.target.value)} />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-red-900 opacity-40">BRL</span>
+              </div>
+            </div>
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1 font-black">Vencimento *</label>
+              <input required type="date" className="input-hc h-14 text-sm font-black uppercase tracking-[0.1em] cursor-pointer" value={form.dueDate} onChange={e => f('dueDate', e.target.value)} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Unidade Favorecida *</label>
+              <select required className="input-hc h-14 text-xs font-black appearance-none" value={form.unitId} onChange={e => f('unitId', e.target.value)}>
                 <option value="">Selecione</option>
                 {units.map((u: any) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
-            <div><label>Unidade Pagadora *</label>
-              <select required className="input-base select-base" value={form.payerUnit} onChange={e => f('payerUnit', e.target.value)}>
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Unidade Pagadora *</label>
+              <select required className="input-hc h-14 text-xs font-black appearance-none" value={form.payerUnit} onChange={e => f('payerUnit', e.target.value)}>
                 <option value="">Selecione</option>
                 {PAYER_UNITS.map(u => <option key={u} value={u}>{PAYER_LABELS[u]}</option>)}
               </select>
             </div>
-            <div><label>Categoria *</label>
-              <select required className="input-base select-base" value={form.categoryId} onChange={e => f('categoryId', e.target.value)}>
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Categoria *</label>
+              <select required className="input-hc h-14 text-xs font-black appearance-none" value={form.categoryId} onChange={e => f('categoryId', e.target.value)}>
                 <option value="">Selecione</option>
                 {Object.entries(groupedCats).map(([sub, cats]) => (
-                  <optgroup key={sub} label={`── ${sub}`}>
+                  <optgroup key={sub} label={`── ${sub}`} className="bg-slate-900">
                     {(cats as any[]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </optgroup>
                 ))}
               </select>
             </div>
-            <div><label>Status</label>
-              <select className="input-base select-base" value={form.status} onChange={e => f('status', e.target.value)}>
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Status de Pagamento</label>
+              <select className="input-hc h-14 text-xs font-black appearance-none" value={form.status} onChange={e => f('status', e.target.value)}>
                 {STATUS_OPTS.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 16 }}>
-            <div><label>Tipo Jurídico</label>
-              <select className="input-base select-base" value={form.legalType} onChange={e => f('legalType', e.target.value)}>
-                <option value="">Nenhum</option>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Tipo Jurídico</label>
+              <select className="input-hc h-14 text-xs font-black appearance-none" value={form.legalType} onChange={e => f('legalType', e.target.value)}>
+                <option value="">Nenhum / Não Classificado</option>
                 {LEGAL_TYPES.map(t => <option key={t} value={t}>{t.replaceAll('_', ' ')}</option>)}
               </select>
             </div>
-            <div><label>Origem do Recurso</label><input className="input-base" placeholder="Ex: Conta PJ, Cartão" value={form.fundSource} onChange={e => f('fundSource', e.target.value)} /></div>
-            <div><label>Risco de Impacto (1-5)</label>
-              <input type="number" min={1} max={5} className="input-base" value={form.impactRisk} onChange={e => f('impactRisk', e.target.value)} />
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Origem do Recurso</label>
+              <input className="input-hc h-14 text-xs font-bold" placeholder="Ex: Conta PJ, Cartão" value={form.fundSource} onChange={e => f('fundSource', e.target.value)} />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.isShared} onChange={e => f('isShared', e.target.checked)} style={{ accentColor: 'var(--accent-color)' }} />
-                Rateio A + B
-              </label>
-              {form.isShared && <input type="number" min={0} max={100} className="input-base" placeholder="% para A (ex: 50)" value={form.sharePercent} onChange={e => f('sharePercent', e.target.value)} style={{ marginTop: 8 }} />}
+            <div className="space-y-2.5">
+              <label className="data-hc text-slate-500 ml-1">Severidade (1-5)</label>
+              <input type="number" min={1} max={5} className="input-hc h-14 text-base font-black text-center" value={form.impactRisk} onChange={e => f('impactRisk', e.target.value)} />
+            </div>
+            <div className="flex flex-col justify-end">
+               <div className="flex items-center h-14 px-6 bg-white/[0.03] rounded-xl border border-white/5 gap-5 transition-all hover:bg-white/[0.06]">
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <input type="checkbox" className="w-5 h-5 rounded border-white/20 transform accent-red-600 bg-transparent" checked={form.isShared} onChange={e => f('isShared', e.target.checked)} />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-red-500 transition-colors">Taxa A+B</span>
+                  </label>
+                  {form.isShared && (
+                    <div className="flex items-center gap-2">
+                       <input type="number" min={0} max={100} className="w-14 bg-transparent text-xs font-black text-red-500 border-b-2 border-red-500/30 outline-none text-center" placeholder="% A" value={form.sharePercent} onChange={e => f('sharePercent', e.target.value)} />
+                       <span className="text-[9px] font-black text-slate-600 uppercase">%</span>
+                    </div>
+                  )}
+               </div>
             </div>
           </div>
-          {/* Risco */}
-          <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 16 }}>
-            <label style={{ display: 'flex', gap: 8, cursor: 'pointer', color: 'var(--danger-color)', fontWeight: 600, marginBottom: 12 }}>
-              <input type="checkbox" checked={form.isRisk === 'protest'} onChange={e => f('isRisk', e.target.checked ? 'protest' : '')} style={{ accentColor: '#ef4444' }} />
-              RISCO SISBAJUD (Protesto em Cartório)
-            </label>
-            {form.isRisk === 'protest' && (
-              <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, borderRadius: 8, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <input className="input-base" placeholder="Cartório / Ofício" value={form.protestRegistry} onChange={e => f('protestRegistry', e.target.value)} />
-                  <input className="input-base" placeholder="Número do Título" value={form.protestTitle} onChange={e => f('protestTitle', e.target.value)} />
-                </div>
-              </div>
-            )}
+
+          <div className="space-y-3 mb-12">
+            <label className="data-hc text-slate-500 ml-1 uppercase italic tracking-widest">Notas de Negociação e Histórico</label>
+            <textarea className="w-full px-6 py-5 bg-white/[0.03] border border-white/10 rounded-xl focus:ring-8 focus:ring-red-500/10 focus:border-red-500 outline-none transition-all text-xs font-medium min-h-[140px] text-white placeholder:text-slate-800" placeholder="Registre aqui propostas de haircut, conversas com credores ou detalhes técnicos do título..." value={form.contactHistory} onChange={e => f('contactHistory', e.target.value)} />
           </div>
-          <div><label>Histórico de Negociação / Contato</label>
-            <textarea className="input-base" rows={2} placeholder="Ex: Falei com João do cartório X em 20/03, proposta de desconto de 20%..." value={form.contactHistory} onChange={e => f('contactHistory', e.target.value)} style={{ resize: 'vertical' }} />
-          </div>
-          <button type="submit" disabled={loading} className="btn-primary" style={{ marginTop: 4 }}>
-            {loading ? 'Salvando...' : editId ? '✓ Salvar Alterações' : '+ Lançar Passivo'}
+
+          <button type="submit" disabled={loading} className="w-full py-6 bg-red-600 hover:bg-red-500 text-white rounded-xl text-[12px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-red-600/30 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-3">
+            {loading ? '⏳ Sincronizando Dados no Banco...' : editId ? '✓ Salvar Alterações Protocoladas' : '➕ Confirmar Lançamento no Fluxo'}
           </button>
         </form>
       )}
 
       {/* TABELA */}
-      <div className="glass-panel" style={{ padding: 0, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className="card-hc !p-0 border-white/5 overflow-hidden shadow-2xl">
+        <table className="table-hc">
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--card-border)', background: 'rgba(0,0,0,0.3)' }}>
+            <tr>
               {['Descrição', 'Valor', 'Vencimento', 'Dias', 'Unidade', 'Risco', 'Status', 'Ações'].map(h => (
-                <th key={h} style={{ padding: '14px 16px', textAlign: 'left', fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>{h}</th>
+                <th key={h} className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-white/[0.03]">
             {liabilities.length === 0 && (
-              <tr><td colSpan={8} style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>Nenhum passivo cadastrado ainda. Clique em "+ Novo Passivo" para começar.</td></tr>
+              <tr>
+                <td colSpan={8} className="px-6 py-20 text-center">
+                   <DollarSign size={40} className="mx-auto mb-4 opacity-10" />
+                   <p className="text-slate-600 font-black uppercase tracking-[0.2em] text-[10px]">Nenhuma obrigação protocolada no sistema</p>
+                </td>
+              </tr>
             )}
             {liabilities.map((item: any) => {
-              const critColor = CRITICALITY_COLORS[item.criticality?.level] || '#6b7280';
+              const critLevels: Record<string, [string, string, string]> = {
+                CRÍTICO: ['bg-red-500/10', 'text-red-500', 'border-red-500/20'],
+                ALTO: ['bg-orange-500/10', 'text-orange-500', 'border-orange-500/20'],
+                MÉDIO: ['bg-yellow-500/10', 'text-yellow-500', 'border-yellow-500/20'],
+                BAIXO: ['bg-blue-500/10', 'text-blue-500', 'border-blue-500/20'],
+                PAGO: ['bg-slate-500/10', 'text-slate-500', 'border-slate-500/20'],
+              };
+              const [critBg, critText, critBord] = critLevels[item.criticality?.level] || ['bg-slate-500/10', 'text-slate-500', 'border-slate-500/20'];
+
+              const statusColors: Record<string, [string, string, string]> = {
+                Pago: ['bg-emerald-500/10', 'text-emerald-500', 'border-emerald-500/20'],
+                Vencido: ['bg-red-500/10', 'text-red-500', 'border-red-500/20'],
+                Negociado: ['bg-orange-500/10', 'text-orange-500', 'border-orange-500/20'],
+                Aberto: ['bg-blue-500/10', 'text-blue-500', 'border-blue-500/20'],
+              };
+              const [statBg, statText, statBord] = statusColors[item.status] || ['bg-slate-500/10', 'text-slate-500', 'border-slate-500/20'];
+
               return (
-                <>
-                  <tr key={item.id} style={{ borderBottom: '1px solid var(--card-border)', transition: 'background 0.2s' }} onMouseEnter={e => (e.currentTarget.style.background='rgba(255,255,255,0.03)')} onMouseLeave={e => (e.currentTarget.style.background='transparent')}>
-                    <td style={{ padding: '12px 16px' }}>
-                      <p style={{ fontWeight: 500, fontSize: 13 }}>{item.description}</p>
-                      {item.trafficTicket?.vehicle?.plate && <span style={{ fontSize: 10, color: '#f97316' }}>🚗 Placa: {item.trafficTicket.vehicle.plate}</span>}
-                      {item.protest && <span style={{ fontSize: 10, color: '#ef4444' }}>⚖ Protestado</span>}
-                      {item.isShared && <span style={{ fontSize: 10, color: 'var(--accent-color)', marginLeft: 6 }}>⚖ Rateio {item.sharePercent*100}%</span>}
+                <React.Fragment key={item.id}>
+                  <tr className="hover:bg-white/[0.02] transition-colors group">
+                    <td className="px-6 py-6">
+                      <p className="font-black text-white text-sm mb-2 uppercase tracking-tight italic">{item.description}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {item.trafficTicket?.vehicle?.plate && (
+                          <span className="text-[9px] font-black text-orange-400 bg-orange-400/10 px-2 py-0.5 rounded-lg uppercase tracking-tight border border-orange-400/20">🚗 {item.trafficTicket.vehicle.plate}</span>
+                        )}
+                        {item.protest && (
+                          <span className="text-[9px] font-black text-red-400 bg-red-400/10 px-2 py-0.5 rounded-lg uppercase tracking-tight border border-red-400/20 italic">⚖ Protesto</span>
+                        )}
+                        {item.isShared && (
+                          <span className="text-[9px] font-black text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded-lg uppercase tracking-tight border border-blue-400/20">⚖ A+B {Math.round(item.sharePercent*100)}%</span>
+                        )}
+                      </div>
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 700 }}>R$ {item.updatedValue?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-                    <td style={{ padding: '12px 16px', fontSize: 12 }}>{new Date(item.dueDate).toLocaleDateString('pt-BR')}</td>
-                    <td style={{ padding: '12px 16px', color: item.daysOverdue > 0 ? '#ef4444' : '#10b981', fontWeight: 600, fontSize: 13 }}>{item.daysOverdue}d</td>
-                    <td style={{ padding: '12px 16px', fontSize: 12 }}>{PAYER_LABELS[item.payerUnit] || item.payerUnit}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4, background: `${critColor}20`, color: critColor, fontWeight: 600 }}>
+                    <td className="px-6 py-6">
+                       <p className="text-base font-black text-white tracking-tighter">R$ {item.updatedValue?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    </td>
+                    <td className="px-6 py-6 text-xs font-black text-slate-500 uppercase tracking-widest italic opacity-60">
+                      {new Date(item.dueDate).toLocaleDateString('pt-BR')}
+                    </td>
+                    <td className={`px-6 py-6 text-sm font-black italic tracking-tighter ${item.daysOverdue > 0 ? 'text-red-500 glow-danger' : 'text-emerald-500'}`}>
+                      {item.daysOverdue > 0 ? `+${item.daysOverdue}D` : `${item.daysOverdue}D`}
+                    </td>
+                    <td className="px-6 py-6 text-[10px] font-black text-slate-500 uppercase tracking-widest leading-tight">
+                      {PAYER_LABELS[item.payerUnit]?.replace('Escritório ', 'ESC ') || item.payerUnit}
+                    </td>
+                    <td className="px-6 py-6">
+                      <span className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.2em] border ${critBg} ${critText} ${critBord} shadow-sm`}>
                         {item.criticality?.level}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4, background: item.status === 'Pago' ? 'rgba(16,185,129,0.2)' : item.status === 'Vencido' ? 'rgba(239,68,68,0.2)' : 'rgba(59,130,246,0.2)', color: item.status === 'Pago' ? '#10b981' : item.status === 'Vencido' ? '#ef4444' : 'var(--accent-color)' }}>
+                    <td className="px-6 py-6">
+                      <span className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.2em] border ${statBg} ${statText} ${statBord} shadow-sm`}>
                         {item.status}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button onClick={() => handleEdit(item)} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid var(--card-border)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 11 }}>✏</button>
-                        <button onClick={() => handleDuplicate(item)} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid var(--card-border)', background: 'transparent', color: 'var(--accent-color)', cursor: 'pointer', fontSize: 11 }} title="Duplicar lancamento">⧉</button>
-                        <button onClick={() => handleDelete(item.id, item.contactHistory)} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(239,68,68,0.3)', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: 11 }}>🗑</button>
-                        <button onClick={() => setContactEdit(contactEdit?.id === item.id ? null : { id: item.id, value: item.contactHistory || '' })} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid var(--card-border)', background: 'transparent', color: '#eab308', cursor: 'pointer', fontSize: 11 }} title="Histórico de Negociação">💬</button>
+                    <td className="px-6 py-6">
+                      <div className="flex gap-2 items-center">
+                        <button onClick={() => handleEdit(item)} className="w-10 h-10 bg-white/5 text-slate-400 hover:text-white hover:bg-blue-600 rounded-lg border border-white/5 shadow-sm transition-all flex items-center justify-center" title="Editar"><Settings size={16} /></button>
+                        <button onClick={() => handleDuplicate(item)} className="w-10 h-10 bg-white/5 text-slate-400 hover:text-white hover:bg-emerald-600 rounded-lg border border-white/5 shadow-sm transition-all flex items-center justify-center" title="Duplicar"><Plus size={16} /></button>
+                        <button onClick={() => handleDelete(item.id, item.contactHistory)} className="w-10 h-10 bg-white/5 text-slate-400 hover:text-white hover:bg-red-600 rounded-lg border border-white/5 shadow-sm transition-all flex items-center justify-center" title="Excluir"><Trash2 size={16} /></button>
+                        <button 
+                          onClick={() => setContactEdit(contactEdit?.id === item.id ? null : { id: item.id, value: item.contactHistory || '' })} 
+                          className={`w-10 h-10 rounded-lg border shadow-sm transition-all flex items-center justify-center ${contactEdit?.id === item.id ? 'bg-orange-600 text-white border-orange-600' : 'bg-white/5 text-slate-400 hover:text-white hover:bg-orange-600 border-white/5'}`} 
+                          title="Negociação"
+                        >
+                          <Handshake size={16} />
+                        </button>
                       </div>
                     </td>
                   </tr>
                   {contactEdit?.id === item.id && (
-                    <tr key={`contact-${item.id}`} style={{ background: 'rgba(234,179,8,0.05)' }}>
-                      <td colSpan={8} style={{ padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', gap: 10 }}>
-                          <textarea className="input-base" style={{ flex: 1, resize: 'vertical' }} rows={2} value={contactEdit?.value ?? ''} onChange={e => contactEdit && setContactEdit({ ...contactEdit, value: e.target.value })} placeholder="Registre aqui o histórico de negociação, cartório, proposta de desconto..." />
-                          <button className="btn-primary" style={{ width: 'auto', padding: '0 20px' }} onClick={() => saveContact(item.id)}>Salvar</button>
+                    <tr key={`contact-${item.id}`} className="bg-orange-600/[0.02]">
+                      <td colSpan={8} className="px-12 py-8 border-x-4 border-orange-600 animate-in fade-in duration-500">
+                        <div className="flex flex-col gap-6 bg-white/[0.03] p-10 rounded-xl shadow-2xl border border-orange-600/20 backdrop-blur-sm">
+                           <div className="flex items-center gap-4 mb-4">
+                             <div className="w-12 h-12 bg-orange-600/10 rounded-lg flex items-center justify-center text-orange-500 border border-orange-600/20 font-black">
+                               <Handshake size={28} />
+                             </div>
+                             <div>
+                               <h4 className="text-[11px] font-black text-orange-500 uppercase tracking-[0.3em] leading-none mb-1">Central de Negociação</h4>
+                               <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest italic opacity-60">Histórico de Acordos e Haircuts</p>
+                             </div>
+                           </div>
+                           <textarea 
+                             className="w-full px-6 py-5 bg-white/[0.02] border border-white/10 rounded-xl focus:ring-8 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all text-xs font-medium min-h-[160px] text-white placeholder:text-slate-800" 
+                             value={contactEdit?.value ?? ''} 
+                             onChange={e => contactEdit && setContactEdit({ ...contactEdit, value: e.target.value })} 
+                             placeholder="Registre aqui o histórico de negociação, propostas encaminhadas, contra-ofertas e promessas de pagamento..." 
+                           />
+                           <div className="flex justify-end gap-3 mt-4">
+                              <button className="btn-hc-md bg-orange-600 hover:bg-orange-500 text-white shadow-2xl shadow-orange-600/30 px-10" onClick={() => saveContact(item.id)}>Salvar Histórico</button>
+                              <button className="btn-hc-md bg-white/5 text-slate-500 hover:text-white px-8" onClick={() => setContactEdit(null)}>Fechar</button>
+                           </div>
                         </div>
                       </td>
                     </tr>
                   )}
-                </>
+                </React.Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+
+      <ConfirmationModal
+        isOpen={modal.open}
+        title={modal.title}
+        message={modal.message}
+        isDanger={modal.isDanger}
+        onConfirm={modal.onConfirm}
+        onCancel={() => setModal({ ...modal, open: false })}
+      />
     </div>
   );
 }

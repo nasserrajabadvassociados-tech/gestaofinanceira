@@ -41,3 +41,13 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# SQLite
+*.db
+*.db-journal
+
+# Internal logs
+dev_server_output.txt
+dev_output.txt
+tsc_output*.txt
+
