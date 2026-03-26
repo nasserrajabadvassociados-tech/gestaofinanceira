@@ -52,6 +52,9 @@ model Liability {
   legalType       String?                         // Custas_Processuais | OAB | Assinaturas | Multas | Protestos | Operacional
   impactRisk      Int       @default(1)           // 1 a 5 (5 = bloqueio judicial iminente)
   contactHistory  String?                         // Histórico de negociação
+  // Recorrência
+  isRecurring     Boolean   @default(false)
+  recurrenceType  String?                         // Mensal | Anual
   // Rateio
   isShared        Boolean   @default(false)
   sharePercent    Float?                           // Percentual para a unidade A (ex: 0.5 = 50%)

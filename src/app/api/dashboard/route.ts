@@ -113,6 +113,16 @@ export async function GET(request: Request) {
       })
       .sort((a, b) => a.criticality.order - b.criticality.order || b.impactRisk - a.impactRisk || b.daysOverdue - a.daysOverdue);
 
+    // === CONTAS FIXAS MENSAIS ===
+    const recurringMonthly = allActive.filter(l => l.isRecurring && l.recurrenceType === 'Mensal');
+    const totalRecurringMonthly = recurringMonthly.reduce((s, l) => s + l.updatedValue, 0);
+
+    // === CONTAS FIXAS ANUAIS (convertidas para valor mensal) ===
+    const recurringAnnual = allActive.filter(l => l.isRecurring && l.recurrenceType === 'Anual');
+    const totalRecurringAnnual = recurringAnnual.reduce((s, l) => s + l.updatedValue, 0) / 12;
+
+    const totalFixedMonthly = totalRecurringMonthly + totalRecurringAnnual;
+
     // Totais por Categoria (gráfico)
     const categoryTotals: Record<string, number> = {};
     allActive.forEach(l => {
@@ -144,6 +154,10 @@ export async function GET(request: Request) {
       paymentOrder,
       // Gráfico
       categoryBreakdown: Object.entries(categoryTotals).map(([name, value]) => ({ name, value })),
+      // Contas Fixas Recorrentes
+      totalFixedMonthly,
+      totalRecurringMonthly,
+      recurringMonthlyCount: recurringMonthly.length,
     });
   } catch (error) {
     console.error('Dashboard Error:', error);

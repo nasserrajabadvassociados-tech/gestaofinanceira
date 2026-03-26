@@ -96,7 +96,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { description, originalValue, updatedValue, dueDate, status, unitId, categoryId,
       payerUnit, fundSource, legalType, impactRisk, contactHistory, isShared, sharePercent,
-      protest } = body;
+      isRecurring, recurrenceType, protest } = body;
 
     if (!unitId) return NextResponse.json({ error: 'Segregação Rígida: unitId é obrigatório.' }, { status: 400 });
     if (!payerUnit) return NextResponse.json({ error: 'unidade_pagadora é obrigatória.' }, { status: 400 });
@@ -118,6 +118,8 @@ export async function POST(request: Request) {
         contactHistory,
         isShared: Boolean(isShared),
         sharePercent: sharePercent ? Number(sharePercent) : null,
+        isRecurring: Boolean(isRecurring),
+        recurrenceType: recurrenceType || null,
         ...(protest && { protest: { create: protest } }),
       },
       include: { trafficTicket: { include: { vehicle: true } }, protest: true, category: true, unit: true }

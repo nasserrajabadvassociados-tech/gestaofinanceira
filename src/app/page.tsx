@@ -18,7 +18,8 @@ import {
   TrendingDown,
   ShieldAlert,
   Zap,
-  Target
+  Target,
+  RefreshCw
 } from 'lucide-react';
 
 const fmt = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
@@ -129,6 +130,12 @@ export default function Dashboard() {
           <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalDueIn7 || 0)}</p>
           <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">{data?.dueIn7Count || 0} Compromissos</p>
         </Link>
+        {/* CONTAS FIXAS MENSAIS */}
+        <div className="card-hc group relative overflow-hidden glow-purple flex flex-col items-center justify-center text-center min-h-[160px]">
+          <p className="data-hc text-purple-400 mb-3">Contas Fixas Mensais</p>
+          <p className="text-3xl font-black text-white tracking-tighter">{fmt(data?.totalFixedMonthly || 0)}</p>
+          <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest">{data?.recurringMonthlyCount || 0} Recorrências</p>
+        </div>
         {/* PASSIVO TOTAL */}
         <div className="card-hc glow-success flex flex-col items-center justify-center text-center min-h-[160px]">
           <p className="data-hc text-slate-400 mb-3">Dívida Consolidada</p>

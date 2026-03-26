@@ -23,7 +23,8 @@ import {
   Calendar,
   DollarSign,
   AlertCircle,
-  Clock
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -47,6 +48,8 @@ export default function ContasFixasPage() {
   const [supplierName, setSupplierName] = useState('');
   const [valor, setValor] = useState('');
   const [dataVenc, setDataVenc] = useState(new Date().toISOString().slice(0, 10));
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurrenceType, setRecurrenceType] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
@@ -80,6 +83,7 @@ export default function ContasFixasPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unidade || !selectedSubCat || !valor || !dataVenc) return;
+    if (isRecurring && !recurrenceType) return;
     setLoading(true);
 
     const desc = supplierName 
@@ -98,6 +102,8 @@ export default function ContasFixasPage() {
       unitId: unidade,
       categoryId: selectedSubCat.id,
       impactRisk: 1,
+      isRecurring,
+      recurrenceType: isRecurring ? recurrenceType : null,
     };
 
     const res = await fetch('/api/liabilities', {
@@ -122,6 +128,8 @@ export default function ContasFixasPage() {
     setSelectedSubCat(null);
     setSupplierName('');
     setValor('');
+    setIsRecurring(false);
+    setRecurrenceType('');
   };
 
   return (
@@ -337,6 +345,68 @@ export default function ContasFixasPage() {
                 <label className="data-hc ml-1 font-black text-[10px] tracking-widest text-slate-500 uppercase">Data de Vencimento</label>
                 <input required type="date" className="w-full h-20 px-10 bg-white/5 border border-white/10 rounded-xl focus:ring-8 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all text-base font-black uppercase tracking-widest text-white cursor-pointer" value={dataVenc} onChange={e => setDataVenc(e.target.value)} />
               </div>
+            </div>
+
+            <div className="mb-12 p-6 bg-white/5 rounded-xl border border-white/10">
+              <div className="flex items-center gap-3 mb-6">
+                <RefreshCw size={18} className="text-purple-400" />
+                <label className="data-hc font-black text-[10px] tracking-widest text-slate-500 uppercase">Conta Recorrente?</label>
+              </div>
+              <div className="flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => { setIsRecurring(false); setRecurrenceType(''); }}
+                  className={cn(
+                    "flex-1 py-4 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                    !isRecurring 
+                      ? 'border-purple-500 bg-purple-500/10 text-white' 
+                      : 'border-white/10 bg-white/5 text-slate-500 hover:border-white/20'
+                  )}
+                >
+                  Não Recorrente
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRecurring(true)}
+                  className={cn(
+                    "flex-1 py-4 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                    isRecurring 
+                      ? 'border-purple-500 bg-purple-500/10 text-white' 
+                      : 'border-white/10 bg-white/5 text-slate-500 hover:border-white/20'
+                  )}
+                >
+                  Recorrente
+                </button>
+              </div>
+              
+              {isRecurring && (
+                <div className="mt-6 flex gap-4 animate-in fade-in slide-in-from-top-2">
+                  <button
+                    type="button"
+                    onClick={() => setRecurrenceType('Mensal')}
+                    className={cn(
+                      "flex-1 py-3 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                      recurrenceType === 'Mensal' 
+                        ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400' 
+                        : 'border-white/10 bg-white/5 text-slate-500 hover:border-white/20'
+                    )}
+                  >
+                    Mensal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRecurrenceType('Anual')}
+                    className={cn(
+                      "flex-1 py-3 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all",
+                      recurrenceType === 'Anual' 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-400' 
+                        : 'border-white/10 bg-white/5 text-slate-500 hover:border-white/20'
+                    )}
+                  >
+                    Anual
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-between items-center pt-8 border-t border-white/5 mt-10">

@@ -51,6 +51,9 @@ body {
   .glow-success {
     @apply shadow-[0_0_25px_-5px_rgba(16,185,129,0.15)] border-emerald-500/30;
   }
+  .glow-purple {
+    @apply shadow-[0_0_25px_-5px_rgba(168,85,247,0.15)] border-purple-500/30;
+  }
 
   .title-hc {
     @apply text-base md:text-lg font-bold text-white tracking-tight;
